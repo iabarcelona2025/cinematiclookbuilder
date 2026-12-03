@@ -31,7 +31,7 @@
 .clb-header-title {
     margin: 0;
     color: #e4e4ea;
-    font: 600 clamp(14.98px, 1.498vw, 23.54px)/1.2 "Montserrat", ui-sans-serif, system-ui, sans-serif;
+    font: 600 clamp(16.478px, 1.6478vw, 25.894px)/1.2 "Montserrat", ui-sans-serif, system-ui, sans-serif;
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
