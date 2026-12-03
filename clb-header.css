@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;1,600&family=Plus+Jakarta+Sans:wght@600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;1,600&family=Plus+Jakarta+Sans:wght@600;650&display=swap');
 
 .clb-header {
     font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -157,7 +157,7 @@
 
 .clb-section-heading {
     color: #f4f4f6;
-    font: 600 12px/1.5 "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font: 650 12px/1.5 "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
     letter-spacing: 0.025em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
