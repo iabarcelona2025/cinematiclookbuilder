@@ -1,0 +1,64 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500&display=swap');
+
+.back-to-web {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid #2a2a32;
+    border-radius: 4px;
+    background: #16161b;
+    color: #a1a1aa;
+    font: 500 12px/1 "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 150ms, border-color 150ms;
+}
+
+.back-to-web :is(i, svg) {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    transition: color 150ms;
+}
+
+@media (hover: hover) {
+    .back-to-web:hover {
+        color: #f4f4f6;
+        border-color: rgba(140, 199, 26, 0.45);
+    }
+
+    .back-to-web:hover :is(i, svg) {
+        color: #8cc71a;
+    }
+}
+
+.back-to-web:focus-visible,
+.back-to-web:active {
+    color: #f4f4f6;
+    border-color: rgba(140, 199, 26, 0.45);
+}
+
+.back-to-web:focus-visible {
+    outline: 1px solid #8cc71a;
+}
+
+.back-to-web:is(:focus-visible, :active) :is(i, svg) {
+    color: #8cc71a;
+}
+
+@media (max-width: 767px) {
+    .back-to-web {
+        gap: 4px;
+        padding-block: 6px;
+        background: rgba(19, 19, 23, 0.75);
+        backdrop-filter: blur(8px);
+        font-size: 11px;
+    }
+
+    .back-to-web :is(i, svg) {
+        width: 12px;
+        height: 12px;
+    }
+}
