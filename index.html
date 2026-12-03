@@ -38,7 +38,7 @@
     <link rel="manifest" href="assets/favicons/site.webmanifest" />
     <link rel="stylesheet" href="back-to-web.css?v=2" />
     <link rel="stylesheet" href="generate-button.css?v=1" />
-    <link rel="stylesheet" href="clb-header.css?v=20" />
+    <link rel="stylesheet" href="clb-header.css?v=21" />
     <link rel="stylesheet" href="onboarding-tour.css?v=3" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -332,8 +332,8 @@
                 <div id="tour-camera-optics" class="space-y-6">
                     <!-- Camera Select -->
                     <div class="space-y-2">
-                        <label class="text-[10px] font-bold text-zinc-500 uppercase flex items-center gap-2">
-                            <i data-lucide="camera" class="w-3.5 h-3.5"></i> SENSOR / CAMERA BODY
+                        <label class="clb-section-heading flex items-center gap-2">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i> Sensor / Camera Body
                         </label>
                         <select id="camera" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs focus:ring-2 focus:ring-violet-400/50 outline-none transition-all">
                             <optgroup label="Analog Film">
@@ -365,7 +365,7 @@
                     <!-- Optics & Focal -->
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-2">
-                            <label class="text-[10px] font-bold text-zinc-500 uppercase">OPTICS</label>
+                            <label class="clb-section-heading">Optics</label>
                             <select id="lens" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
                                 <optgroup label="Modern / Clean">
                                     <option value="ARRI Signature Prime" selected>ARRI Signature Prime</option>
@@ -391,7 +391,7 @@
                             </select>
                         </div>
                         <div class="space-y-2">
-                            <label class="text-[10px] font-bold text-zinc-500 uppercase">FOCAL</label>
+                            <label class="clb-section-heading">Focal</label>
                             <select id="distance" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
                                 <option value="10mm">10mm</option>
                                 <option value="14mm">14mm</option>
@@ -410,7 +410,7 @@
                     <!-- Aperture Selector -->
                     <div class="grid grid-cols-2 gap-4">
                         <div class="col-start-2 space-y-2">
-                            <label class="text-[10px] font-bold text-zinc-500 uppercase">APERTURE</label>
+                            <label class="clb-section-heading">Aperture</label>
                             <select id="aperture" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
                                 <option value="None" selected>None</option>
                                 <option value="f/1">f/1</option>
@@ -432,7 +432,7 @@
                 <!-- Exclusion Logic -->
                 <div class="space-y-4">
                     <div class="space-y-1 relative">
-                        <label class="text-[10px] font-bold text-zinc-500 uppercase">Profile (LOG)</label>
+                        <label class="clb-section-heading">Profile (LOG)</label>
                         <button id="profile-button" onclick="toggleProfileDropdown()" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs text-left flex justify-between items-center transition-all">
                             <span id="profile-display">None</span>
                             <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500"></i>
@@ -442,7 +442,7 @@
                     </div>
 
                     <div class="space-y-1 relative">
-                        <label class="text-[10px] font-bold text-zinc-500 uppercase">Film Stock (Emulsion)</label>
+                        <label class="clb-section-heading">Film Stock (Emulsion)</label>
                         <button id="stock-button" onclick="toggleStockDropdown()" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs text-left flex justify-between items-center transition-all">
                             <span id="stock-display">None</span>
                             <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500"></i>
@@ -457,14 +457,14 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1" id="wrap-saturation">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
-                                <span>Saturation</span>
+                                <span class="clb-section-heading normal-case">Saturation</span>
                                 <span id="satValue" class="text-violet-300 font-bold code-font tabular-nums">5.00</span>
                             </div>
                             <input type="range" id="saturation" min="0" max="10" value="5.00" step="0.10" oninput="updateVal('satValue', parseFloat(this.value).toFixed(2))">
                         </div>
                         <div class="space-y-1" id="wrap-halation">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
-                                <span>Halation</span>
+                                <span class="clb-section-heading normal-case">Halation</span>
                                 <span id="halValue" class="text-violet-300 font-bold code-font tabular-nums">0.00</span>
                             </div>
                             <input type="range" id="halation" min="0" max="10" value="0.00" step="0.10" oninput="updateVal('halValue', parseFloat(this.value).toFixed(2))">
@@ -474,14 +474,14 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1" id="wrap-grain">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
-                                <span>Grain</span>
+                                <span class="clb-section-heading normal-case">Grain</span>
                                 <span id="grnValue" class="text-violet-300 font-bold code-font tabular-nums">0.00</span>
                             </div>
                             <input type="range" id="grain" min="0" max="10" value="0.00" step="0.10" oninput="updateVal('grnValue', parseFloat(this.value).toFixed(2))">
                         </div>
                         <div class="space-y-1" id="wrap-vignette">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
-                                <span>Vignette</span>
+                                <span class="clb-section-heading normal-case">Vignette</span>
                                 <span id="vigValue" class="text-violet-300 font-bold code-font tabular-nums">0.00</span>
                             </div>
                             <input type="range" id="vignette" min="0" max="10" value="0.00" step="0.10" oninput="updateVal('vigValue', parseFloat(this.value).toFixed(2))">
@@ -490,7 +490,7 @@
 
                     <div class="space-y-1" id="wrap-whitePoint">
                         <div class="flex justify-between text-[10px] uppercase text-zinc-400">
-                            <span>White Point</span>
+                            <span class="clb-section-heading normal-case">White Point</span>
                             <span id="whiteValue" class="text-violet-300 font-bold code-font tabular-nums">5600K</span>
                         </div>
                         <input type="range" id="whitePoint" min="1000" max="10000" value="5600" step="100" oninput="updateVal('whiteValue', this.value + 'K')">
@@ -499,14 +499,14 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1" id="wrap-contrast">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
-                                <span>Contrast</span>
+                                <span class="clb-section-heading normal-case">Contrast</span>
                                 <span id="conValue" class="code-font tabular-nums">32:1</span>
                             </div>
                             <input type="range" id="contrast" min="1" max="100" value="32" oninput="updateVal('conValue', this.value + ':1')">
                         </div>
                         <div class="space-y-1" id="wrap-skinLuma">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
-                                <span>Skin (IRE)</span>
+                                <span class="clb-section-heading normal-case">Skin (IRE)</span>
                                 <span id="lumaValue" class="text-violet-300 font-bold code-font tabular-nums">65 IRE</span>
                             </div>
                             <input type="range" id="skinLuma" min="0" max="100" value="65" oninput="updateVal('lumaValue', this.value + ' IRE')">
@@ -527,7 +527,7 @@
         <div class="flex flex-col">
             <div class="glass-panel workspace-panel p-6 rounded-[4px] flex-1 flex flex-col relative overflow-hidden">
                 <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-500 flex items-center gap-2">
+                    <h3 class="clb-section-heading flex items-center gap-2">
                         <i data-lucide="code" class="w-3.5 h-3.5"></i> Technical JSON
                     </h3>
                     <button onclick="copyToClipboard('resultado')" class="text-violet-300 hover:text-violet-200 text-[10px] font-bold uppercase">COPY</button>
@@ -542,7 +542,7 @@
         <div class="flex flex-col">
             <div class="glass-panel workspace-panel p-6 rounded-[4px] flex-1 flex flex-col relative">
                 <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-xs font-bold uppercase tracking-widest text-violet-300 flex items-center gap-2">
+                    <h3 class="clb-section-heading flex items-center gap-2">
                         <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Semantic Prompt
                     </h3>
                     <button onclick="copyToClipboard('promptResultado')" class="text-violet-300 hover:text-violet-200 text-[10px] font-bold uppercase">COPY PROMPT</button>
