@@ -262,7 +262,7 @@
                     <label class="text-[10px] font-bold text-zinc-500 uppercase flex items-center gap-2">
                         <i data-lucide="camera" class="w-3.5 h-3.5"></i> SENSOR / CUERPO DE CÁMARA
                     </label>
-                    <select id="camera" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-violet-400/50 outline-none transition-all">
+                    <select id="camera" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs focus:ring-2 focus:ring-violet-400/50 outline-none transition-all">
                         <optgroup label="Película analógica">
                             <option value="IMAX MSM 9802 (65mm)">IMAX MSM 9802 (15/65mm Gran Formato)</option>
                             <option value="Arricam ST (35mm)">Arricam ST (35mm 3-Slat/4-Slat)</option>
@@ -293,7 +293,7 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-2">
                         <label class="text-[10px] font-bold text-zinc-500 uppercase">ÓPTICA</label>
-                        <select id="lens" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-xs outline-none">
+                        <select id="lens" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
                             <optgroup label="Moderna / Nítida">
                                 <option value="ARRI Signature Prime" selected>ARRI Signature Prime</option>
                                 <option value="Zeiss Master Prime f/1.4">Zeiss Master Prime</option>
@@ -319,7 +319,7 @@
                     </div>
                     <div class="space-y-2">
                         <label class="text-[10px] font-bold text-zinc-500 uppercase">FOCAL</label>
-                        <select id="distance" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-xs outline-none">
+                        <select id="distance" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
                             <option value="10mm">10mm</option>
                             <option value="14mm">14mm</option>
                             <option value="18mm">18mm</option>
@@ -338,7 +338,7 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div class="col-start-2 space-y-2">
                         <label class="text-[10px] font-bold text-zinc-500 uppercase">APERTURA</label>
-                        <select id="aperture" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-xs outline-none">
+                        <select id="aperture" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
                             <option value="None" selected>Ninguna</option>
                             <option value="f/1">f/1</option>
                             <option value="f/1.4">f/1.4</option>
@@ -359,21 +359,21 @@
                 <div class="space-y-4">
                     <div class="space-y-1 relative">
                         <label class="text-[10px] font-bold text-zinc-500 uppercase">Perfil (LOG)</label>
-                        <button id="profile-button" onclick="toggleProfileDropdown()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-xs text-left flex justify-between items-center transition-all">
+                        <button id="profile-button" onclick="toggleProfileDropdown()" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs text-left flex justify-between items-center transition-all">
                             <span id="profile-display">None</span>
                             <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500"></i>
                         </button>
-                        <div id="profile-dropdown" class="hidden absolute z-50 w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg shadow-2xl max-h-40 overflow-y-auto glass-panel"></div>
+                        <div id="profile-dropdown" class="hidden absolute z-50 w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-[4px] shadow-2xl max-h-40 overflow-y-auto glass-panel"></div>
                         <input type="hidden" id="camera-profile" value="None">
                     </div>
 
                     <div class="space-y-1 relative">
                         <label class="text-[10px] font-bold text-zinc-500 uppercase">Emulsión (Película)</label>
-                        <button id="stock-button" onclick="toggleStockDropdown()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-xs text-left flex justify-between items-center transition-all">
+                        <button id="stock-button" onclick="toggleStockDropdown()" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs text-left flex justify-between items-center transition-all">
                             <span id="stock-display">None</span>
                             <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500"></i>
                         </button>
-                        <div id="stock-dropdown" class="hidden absolute z-50 w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg shadow-2xl max-h-60 overflow-y-auto glass-panel"></div>
+                        <div id="stock-dropdown" class="hidden absolute z-50 w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-[4px] shadow-2xl max-h-60 overflow-y-auto glass-panel"></div>
                         <input type="hidden" id="stock" value="None">
                     </div>
                 </div>
