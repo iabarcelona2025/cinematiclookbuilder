@@ -38,6 +38,7 @@
     <link rel="manifest" href="assets/favicons/site.webmanifest" />
     <link rel="stylesheet" href="back-to-web.css?v=1" />
     <link rel="stylesheet" href="generate-button.css?v=1" />
+    <link rel="stylesheet" href="clb-header.css?v=1" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
@@ -200,23 +201,20 @@
         
         <!-- COLUMN 1: Full Technical Configuration -->
         <div class="glass-panel p-6 rounded-2xl shadow-2xl overflow-y-auto h-auto lg:h-[94vh]">
-            <header class="mb-6 border-b border-white/10 pb-4">
-                <div class="flex justify-between items-center mb-4">
+            <header class="clb-header">
+                <div class="clb-header-brand">
+                    <h1 class="clb-header-title">
+                        <i data-lucide="clapperboard" aria-hidden="true"></i>
+                        Cinematic Look Builder
+                    </h1>
+                    <p class="clb-header-subtitle">HYPRFRAME.COM PRO PIPELINE</p>
+                </div>
+                <div class="clb-header-toolbar">
                     <a href="https://hyprframe.com/#clb" class="back-to-web">
                         <i data-lucide="arrow-left" aria-hidden="true"></i> Back to Web
                     </a>
-                    <div class="bg-white/5 border border-white/10 px-2 py-0.5 rounded text-[9px] font-bold text-violet-300 uppercase tracking-tighter">
-                        V3.1.19
-                    </div>
+                    <span class="clb-header-version">V3.1.19</span>
                 </div>
-
-                <div class="flex items-center gap-3">
-                    <i data-lucide="clapperboard" class="text-violet-300 w-5 h-5"></i>
-                    <h1 class="text-lg font-bold tracking-tight uppercase">
-                        Cinematic Look Builder
-                    </h1>
-                </div>
-                <p class="text-[9px] text-zinc-600 uppercase tracking-[0.2em] font-semibold mt-1">HYPRFRAME.COM PRO PIPELINE</p>
             </header>
 
             <div class="space-y-6">
