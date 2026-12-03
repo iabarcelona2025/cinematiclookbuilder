@@ -63,8 +63,18 @@
 }
 
 @media (width < 1024px) {
+    .clb-header-brand {
+        /* Match the desktop brand height at the 1024px layout boundary. */
+        box-sizing: border-box;
+        block-size: 65.75px;
+        align-content: center;
+        container-type: inline-size;
+        padding-block: 0;
+    }
+
     .clb-header-title {
-        font-size: 22.20493px;
+        font-size: min(22.20493px, 6.4cqi);
+        white-space: nowrap;
     }
 }
 
