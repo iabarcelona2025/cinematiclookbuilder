@@ -1,0 +1,2686 @@
+/* ═══════════════════════════════════════════════════════════
+   HYPRFRAME — REDESIGN v2
+   System: Syne (display) + Space Grotesk (body) + Space Mono (labels)
+   Palette: near-black / off-white / electric violet / acid lime
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+    --bg: #050505;
+    --bg-soft: #0c0c0e;
+    /* Fondo de las páginas legales: un gris oscuro que las separa del negro
+       de la web sin salirse de la paleta. Contrasta con --fg (12:1) y con
+       --muted (~4,7:1), así que el texto pequeño de las tablas sigue legible. */
+    --bg-legal: #1e1e21;
+    --fg: #efeee9;
+    --muted: #8b8b8b;
+    --violet: #a064ff;
+    --lime: #a3df02;
+    --line: rgba(255, 255, 255, 0.1);
+
+    --font-display: "Syne", sans-serif;
+    --font-head: "Montserrat", "Syne", sans-serif;
+    --font-body: "Space Grotesk", sans-serif;
+    --font-mono: "Space Mono", monospace;
+    /* Monoespaciada de código para el volcado hexadecimal del hero. */
+    --font-code: "JetBrains Mono", "Fira Code", "Roboto Mono", "Courier New", ui-monospace, monospace;
+
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --pad: clamp(1.25rem, 4vw, 3.5rem);
+    /* Altos de referencia para estirar el log del hero de arriba abajo:
+       · --header-h: cabecera en reposo = alto del logo + su padding (1.4rem × 2).
+       · --marquee-h: marquesina horizontal del hero = padding (0.9rem × 2) +
+         una línea de texto (0.72rem × 1.65) + el filete superior de 1px. */
+    --header-h: calc(clamp(41.4px, 4.485vw, 59.8px) + 2.8rem);
+    --marquee-h: calc(1.8rem + 1.2rem + 1px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
+}
+/* La inercia de scroll (hf-smooth) solo se activa en escritorio con puntero
+   fino; allí el tween escribe el movimiento en cada frame y sustituye el
+   comportamiento nativo de las anclas. `is-scrolling` es una señal separada:
+   se marca también con scroll táctil nativo para pausar temporalmente el
+   terminal del hero y su animación de «respiración». El vídeo sigue reproduciéndose.
+   (05/10/2026) */
+html.hf-smooth { scroll-behavior: auto; }
+html.is-scrolling .hero-video { animation-play-state: paused; }
+
+body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    overflow-x: clip;
+    width: 100%;
+    max-width: 100%;
+}
+
+main {
+    overflow-x: hidden;
+    overflow-x: clip;
+    width: 100%;
+    max-width: 100%;
+}
+
+::selection { background: var(--violet); color: var(--fg); }
+
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; }
+
+.skip-link {
+    position: fixed; top: -100px; left: 1rem; z-index: 10000;
+    background: var(--violet); color: var(--fg); padding: 0.75rem 1.25rem;
+    font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em;
+    transition: top 0.3s;
+}
+.skip-link:focus { top: 1rem; }
+
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 4px; }
+
+/* ── Grain overlay ───────────────────────────────────────── */
+/* Rendimiento (30/09/2026): el grano es una capa FIJA a pantalla completa que
+   se anima en bucle, así que se pinta muchas veces por segundo y su superficie
+   se paga entera en cada una.
+   - inset: -50% → -5%: el elemento medía 2×2 pantallas (4× superficie) para un
+     desplazamiento máximo de ±3%; con -5% sobra para que el borde nunca se
+     descubra y la superficie pintada baja a ~1,2 pantallas (-70%).
+   - will-change: transform: sube la capa a su propio layer, de modo que la
+     animación es una transformación compuesta (GPU) de un raster cacheado en
+     vez de un repintado del ruido de 300×300 tileado.
+   - contain: strict: aísla la capa del resto del árbol de pintura.
+   El grano se ve igual: mismas opacidades, mismo tile.
+
+   Y (30/09/2026, 2ª pasada) el grano no se anima: `animation: none`. Una
+   animación en bucle infinito obliga al compositor a entregar un frame nuevo
+   4,4 veces por segundo AUNQUE la página esté quieta y el usuario no toque
+   nada, así que la GPU no llegaba a entrar en reposo en ninguna página del
+   sitio. Lo que aporta el grano es el dither anti-banding del degradado, y eso
+   funciona igual de bien estático: medido, su movimiento mueve el píxel ±1,8
+   niveles (1σ) a una opacidad de 0,05, es decir, no se ve.
+   `none` y no `paused`: con `paused` el compositor sigue teniendo una
+   animación viva en su lista; con `none` desaparece de verdad. Los @keyframes
+   se conservan (no cuestan nada) por si se quiere volver atrás.
+   Antes de esto se probó a correrlo solo mientras se desplaza; se ha quitado
+   también porque el grano no era lo que hacía pesado el scroll — ver §3.10b.
+
+   (18/10/2026) Opacidad bajada de 0,05 a 0,03: el grano deja de ensuciar los
+   degradados claros (hero, tarjetas) y sigue haciendo su trabajo de dither
+   anti-banding. La desviación del ruido baja proporcionalmente, de ±1,8 a
+   ~±1,1 niveles (1σ). */
+.grain {
+    position: fixed; inset: 0; z-index: 900; pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: none;
+    will-change: transform;
+    contain: strict;
+}
+@keyframes grainShift {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-2%, 3%); }
+    50% { transform: translate(3%, -2%); }
+    75% { transform: translate(-3%, -3%); }
+    100% { transform: translate(2%, 2%); }
+}
+
+/* ── Preloader ───────────────────────────────────────────── */
+.preloader {
+    position: fixed; inset: 0; z-index: 9500;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    transition: clip-path 0.9s var(--ease-out) 0.15s;
+    clip-path: inset(0 0 0 0);
+}
+.preloader.done { clip-path: inset(0 0 100% 0); pointer-events: none; }
+/* Intro ya vista en esta sesión (lo marca el script del <head> de index.html):
+   el preloader se oculta desde el primer frame, sin llegar a pintarse. */
+html.hf-skip-intro .preloader { display: none; }
+.preloader-inner {
+    position: relative;
+    display: grid; place-items: center;
+    width: min(42vw, 164px); min-width: 136px;
+    aspect-ratio: 1;
+    font-family: var(--font-head);
+}
+.preloader-orbits {
+    position: absolute; top: calc(12.5% + 4.5px); left: calc(12.5% + 4.5px);
+    display: block; width: calc(75% - 9px); height: calc(75% - 9px);
+    overflow: visible;
+    opacity: 0.8;
+}
+.preloader-triangle {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1px;
+    opacity: 1; transition: opacity 0.3s ease-out;
+    vector-effect: non-scaling-stroke;
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    will-change: transform;
+}
+.preloader-triangle--outer { animation: preloader-spin-clockwise 0.62s linear infinite; }
+.preloader-triangle--inner { animation: preloader-spin-counterclockwise 0.48s linear infinite; }
+.preloader-count {
+    position: relative; z-index: 1;
+    min-width: 3ch; text-align: center;
+    font-size: 12px; line-height: 1;
+    /* Misma Space Mono del menú fijo superior, en blanco y con cifras tabulares. */
+    font-family: var(--font-mono); font-weight: 400;
+    font-variant-numeric: tabular-nums; color: var(--fg);
+    letter-spacing: 0.04em;
+}
+.preloader.triangles-fading .preloader-triangle {
+    opacity: 0; transition: opacity 0.3s ease-out;
+}
+.preloader.is-complete .preloader-triangle,
+.preloader.done .preloader-triangle { animation-play-state: paused; }
+@keyframes preloader-spin-clockwise {
+    to { transform: rotate(360deg); }
+}
+@keyframes preloader-spin-counterclockwise {
+    to { transform: rotate(-360deg); }
+}
+
+/* ── Header ──────────────────────────────────────────────── */
+/* Rendimiento (30/09/2026): la cabecera es fija y lleva backdrop-filter, así que
+   el navegador remuestrea el fondo que tiene detrás. Dos ajustes:
+   - `transform: translateZ(0)`: la sube a su propio layer, de modo que su pintura
+     (y la del fondo difuminado) no arrastra al resto de la página.
+   - fuera `backdrop-filter` de la lista de transiciones: animar el radio del
+     difuminado obligaba a remuestrear la franja entera en cada frame de los
+     0,4 s siguientes a cruzar el umbral de scroll (y al subir y bajarlo, se
+     repetía). El paso a «scrolled» sigue animando relleno y fondo; el blur
+     entra con él, sin animación propia. */
+.site-header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 800;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.4rem var(--pad);
+    transform: translateZ(0);
+    transition: padding 0.4s var(--ease-out), background 0.4s;
+}
+.site-header.scrolled {
+    padding: 0.8rem var(--pad);
+    background: rgba(5, 5, 5, 0.65);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+}
+.logo { display: inline-flex; align-items: center; }
+.logo img {
+    display: block;
+    height: clamp(41.4px, 4.485vw, 59.8px); /* 15% más grande */
+    width: auto; /* mantiene la proporción 4.35:1 del original */
+    transition: height 0.4s var(--ease-out);
+}
+.site-header.scrolled .logo img { height: 46px; }
+
+.main-nav { display: flex; gap: clamp(1rem, 2.5vw, 2.5rem); }
+.main-nav a {
+    font-family: var(--font-mono); font-size: calc(0.72rem + 1px); /* 1px más grande */
+    letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--muted); position: relative; padding: 0.25rem 0;
+    transform-origin: center;
+    transition: color 0.3s, transform 0.3s var(--ease-out);
+}
+/* En escritorio, el hover blanquea y amplía visualmente la palabra aproximadamente 1 px
+   (1.08× sobre el tamaño base), sin desplazar los enlaces vecinos ni subrayar. */
+.main-nav a:hover { color: var(--fg); transform: scale(1.08); }
+/* El scroll-spy mantiene el apartado actual en blanco, sin una línea inferior. */
+.main-nav [aria-current="location"] { color: var(--fg); }
+
+.header-meta { display: flex; align-items: center; gap: 1.5rem; }
+
+.lang-switch {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    font-family: var(--font-mono); font-size: 0.72rem;
+    letter-spacing: 0.22em; color: var(--muted);
+}
+.lang-switch i { font-style: normal; }
+.lang-switch a { color: var(--muted); transition: color 0.3s; }
+.lang-switch a:hover { color: var(--fg); }
+.lang-switch .active { color: var(--fg); }
+
+/* Selector de idioma separado del menú con un filete vertical. */
+.header-meta > .lang-switch {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--line);
+    font-size: calc(0.72rem - 3px); /* 2px más pequeño que el tamaño actual */
+}
+
+.burger {
+    display: none; width: 34px; height: 34px;
+    position: relative; z-index: 901;
+}
+.burger span {
+    position: absolute; left: 4px; right: 4px; height: 2px;
+    background: var(--fg); transition: transform 0.45s var(--ease-out), top 0.3s;
+}
+/* Tres líneas paralelas: mismo grosor (2px), mismo ancho (26px) y mismo hueco
+   (5px) que tenía el icono de dos, ahora repartidas en la caja de 34px
+   (9 / 16 / 23, centradas). Hacen falta tres porque un triángulo tiene tres
+   lados. */
+.burger span:nth-child(1) { top: 9px; }
+.burger span:nth-child(2) { top: 16px; }
+.burger span:nth-child(3) { top: 23px; }
+/* Al abrir, las tres líneas se montan en un triángulo equilátero de lado 26px
+   —el ancho de cada línea— centrado en la caja: su altura es 26·√3/2 = 22,52px,
+   así que el centroide cae en (17, 17) y los vértices en (17, 1,99), (4, 24,51)
+   y (30, 24,51), es decir justo en los bordes de la caja. Cada línea gira hasta
+   el lado que le corresponde —la de arriba al izquierdo (−60°), la del medio al
+   derecho (60°) y la de abajo se queda como base— y se traslada al punto medio
+   de ese lado, que es de donde salen los translate. La animación es la propia
+   transición de transform: 0,45s con --ease-out. */
+body.menu-open .burger span:nth-child(1) { transform: translate(-6.5px, 3.25px) rotate(-60deg); }
+body.menu-open .burger span:nth-child(2) { transform: translate(6.5px, -3.75px) rotate(60deg); }
+body.menu-open .burger span:nth-child(3) { transform: translate(0px, 0.5px); }
+/* Same stacking as legacy.html / project-node.html: keep the three-line close
+   control above the fullscreen overlay so the triangle animation stays visible
+   and the button remains clickable while the menu is open. */
+body.menu-open .site-header { z-index: 900; }
+/* The viewport scroll container is <html> (overflow-x: clip on the root), not
+   body. Lock the actual scroller while the mobile menu is open. */
+html:has(body.menu-open) { overflow: hidden; }
+/* Reserve the scrollbar track only on pages that actually have this menu. */
+html:has(.menu-overlay) { scrollbar-gutter: stable; }
+body.menu-open .hero-video { animation-play-state: paused; }
+
+/* ── Fullscreen menu ─────────────────────────────────────── */
+/* El velo NO anima el radio del desenfoque (18/10/2026). Subir blur(0) →
+   blur(14px) obligaba al compositor a remuestrear el fondo difuminado de TODA
+   la pantalla en cada frame, a la vez que el clip-path circular se estaba
+   recortando: en móvil eso se traducía en que los seis apartados entraban a
+   saltos (parpadeaban). Es exactamente el motivo por el que el 30/09/2026 se
+   sacó el `backdrop-filter` de la transición de la cabecera —ver § Header—; la
+   diferencia es que allí la franja mide 60 px y aquí mide la ventana entera.
+   El desenfoque queda FIJADO en 14px: ya está puesto desde el primer frame,
+   que era la intención original (entrar difuminado antes de que llegue el
+   primer enlace, cuyo retardo es 0,15 s), sin coste por frame.
+   Cerrado lleva `none`, no `blur(0)`: un filtro activo —aunque sea a radio 0—
+   crea un backdrop root que obliga a compositar la plancha mientras no se ve,
+   o sea durante todo el scroll de la página. */
+.menu-overlay {
+    position: fixed; inset: 0; z-index: 850;
+    /* Keep the backdrop on a stable compositor layer while its clip animates. */
+    transform: translateZ(0);
+    background: rgba(5, 5, 5, 0.65);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    clip-path: circle(0% at calc(100% - 3rem) 2.5rem);
+    transition: clip-path 0.8s var(--ease-out);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 4.5rem var(--pad) 8rem;
+    /* El cierre es INSTANTÁNEO a propósito (19/10/2026). Se probó a retrasar
+       esta `visibility` los mismos 0,8 s del clip-path para que la plancha se
+       replegara en círculo igual que abre —el gesto no convence—, y se
+       descartó: la transición de arriba no lleva `visibility`, así que al
+       quitar `menu-open` la capa deja de pintarse en el primer frame. Y con
+       `visibility: hidden` tampoco intercepta toques, no hace falta añadir
+       `pointer-events`. */
+    visibility: hidden;
+}
+body.menu-open .menu-overlay {
+    clip-path: circle(150% at calc(100% - 3rem) 2.5rem);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    visibility: visible;
+}
+.menu-links { display: flex; flex-direction: column; gap: clamp(0.7rem, 1.8vw, 1.2rem); }
+.menu-links a {
+    font-family: "Montserrat", var(--font-head), sans-serif; font-weight: 800;
+    font-size: clamp(2.4rem, 9vw, 6rem); line-height: 1.12;
+    text-transform: uppercase; letter-spacing: 0.03em;
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out), color 0.3s;
+    width: fit-content;
+}
+/* Only scale menu item labels; the green indicators and ES / EN switch stay unchanged. */
+.menu-links a .menu-link-label { font-size: calc(1em + 3px); }
+/* Triángulo verde animado (mismo .pulse que los kickers del index) en lugar de los números */
+.menu-links a .pulse {
+    display: inline-block; vertical-align: middle;
+    margin-right: 0.45em; transform: translateY(-0.08em);
+}
+/* (18/10/2026) Fuera del menú el halo está QUIETO. La onda del ::after no
+   arranca con la página ni se repinta por debajo de una plancha oculta. */
+.menu-links a .pulse::after { animation-name: none; }
+.menu-links a:nth-child(2) .pulse::after { animation-delay: 0.33s; }
+.menu-links a:nth-child(3) .pulse::after { animation-delay: 0.66s; }
+.menu-links a:nth-child(4) .pulse::after { animation-delay: 1s; }
+.menu-links a:nth-child(5) .pulse::after { animation-delay: 1.33s; }
+.menu-links a:nth-child(6) .pulse::after { animation-delay: 1.66s; }
+/* Con el menú abierto la onda triangular arranca DE CERO. Cada halo empieza
+   su retardo cuando entra la plancha, no a mitad de un ciclo que nadie veía. */
+body.menu-open .menu-links a .pulse::after { animation-name: pulse; }
+.menu-links a:hover { color: var(--violet); }
+body.menu-open .menu-links a { opacity: 1; transform: translateY(0); }
+body.menu-open .menu-links a:nth-child(1) { transition-delay: 0.15s; }
+body.menu-open .menu-links a:nth-child(2) { transition-delay: 0.22s; }
+body.menu-open .menu-links a:nth-child(3) { transition-delay: 0.29s; }
+body.menu-open .menu-links a:nth-child(4) { transition-delay: 0.36s; }
+body.menu-open .menu-links a:nth-child(5) { transition-delay: 0.43s; }
+body.menu-open .menu-links a:nth-child(6) { transition-delay: 0.5s; }
+.menu-lang {
+    margin-top: 2rem;
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+}
+.menu-lang .lang-switch { font-size: 0.95rem; }
+/* En menú vertical, el filete superior separa el selector de idioma de los enlaces. */
+.menu-lang { padding-top: 1.5rem; border-top: 1px solid var(--line); max-width: 16rem; }
+body.menu-open .menu-lang { opacity: 1; transform: translateY(0); transition-delay: 0.57s; }
+
+/* ── HERO ────────────────────────────────────────────────── */
+.hero {
+    position: relative; min-height: 100svh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 8rem var(--pad) 0;
+    overflow: hidden;
+    /* Grupo de fusión cerrado: el lavado overlay y el texto screen del terminal
+       solo se mezclan con el vídeo y el velo de esta sección. */
+    isolation: isolate;
+}
+.hero-video {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0.58;
+    animation: heroBreath 18s ease-in-out infinite alternate;
+}
+@keyframes heroBreath {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+}
+.hero-veil {
+    position: absolute; inset: 0;
+    background:
+        radial-gradient(120% 90% at 50% 10%, transparent 30%, rgba(5,5,5,0.75) 100%),
+        linear-gradient(to top, var(--bg) 2%, transparent 30%);
+}
+.hero-content { position: relative; z-index: 2; }
+
+.kicker {
+    font-family: var(--font-mono); font-size: 0.72rem;
+    letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--muted); display: flex; align-items: center; gap: 0.75rem;
+    margin-bottom: clamp(1.25rem, 3vw, 2rem);
+}
+.pulse {
+    position: relative; display: inline-block; flex: 0 0 8px;
+    width: 8px; height: 8px; isolation: isolate;
+}
+.pulse::before,
+.pulse::after {
+    content: ""; position: absolute; top: 0; left: 50%;
+    width: 6.93px; height: 6px;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.pulse::before {
+    z-index: 1; transform: translateX(-50%);
+    background: var(--lime);
+}
+.pulse::after {
+    z-index: 0;
+    transform: translateX(-50%) scale(1);
+    transform-origin: 50% 66.6667%;
+    background: var(--lime); opacity: 0.6;
+    animation: pulse 2s infinite;
+}
+/* Baja 3px solo los indicadores junto a texto; el selector del menú burger
+   conserva su propio ajuste vertical. */
+.kicker .pulse,
+.legacy-hero__label .pulse { transform: translateY(2px); }
+@keyframes pulse {
+    0% { opacity: 0.6; transform: translateX(-50%) scale(1); }
+    70% { opacity: 0; transform: translateX(-50%) scale(3.5); }
+    100% { opacity: 0; transform: translateX(-50%) scale(1); }
+}
+
+.hero-title {
+    font-family: var(--font-head); font-weight: 700; /* 800 → 700 (25/09/2026) */
+    color: rgba(239, 238, 233, 0.7);
+    font-size: clamp(2rem, 7vw, 7rem);
+    line-height: 1.02; letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.hero-title .line { display: block; overflow: hidden; }
+.hero-title .line-inner {
+    display: block;
+    transform: translateY(110%);
+    transition: transform 1.1s var(--ease-out);
+}
+body.loaded .hero-title .line:nth-child(1) .line-inner { transform: translateY(0); transition-delay: 0.1s; }
+body.loaded .hero-title .line:nth-child(2) .line-inner { transform: translateY(0); transition-delay: 0.22s; }
+
+/* rotating word */
+.rotator-viewport {
+    display: inline-grid; height: 0.95em; overflow: hidden; vertical-align: bottom;
+    position: relative;
+}
+.rotator-item {
+    grid-area: 1 / 1;
+    display: block;
+    font-style: italic;
+    transform: translateY(110%);
+    transition: transform 0.8s cubic-bezier(0.33, 0.66, 0.67, 1);
+    color: var(--violet);
+    -webkit-text-stroke: 0;
+    opacity: 0.7; /* rotating words sit at 70% — same weight as the hero title */
+}
+.rotator-item.is-above {
+    transform: translateY(-110%);
+    animation: rotatorExit 0.8s cubic-bezier(0.33, 0.66, 0.67, 1);
+}
+@keyframes rotatorExit {
+    from {
+        transform: translateY(0);
+        animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    /* Mirror the arrival's gentle 1% overshoot over the first 0.1 s. */
+    12.5% { transform: translateY(1%); }
+    to { transform: translateY(-110%); }
+}
+.rotator-item.is-active {
+    transform: translateY(0);
+    /* Gentler deceleration; keep the overshoot at 0.7 s and its 0.1 s recovery unchanged. */
+    animation: rotatorEnter 0.8s cubic-bezier(0.33, 0.66, 0.67, 1);
+}
+@keyframes rotatorEnter {
+    from { transform: translateY(110%); }
+    /* 87.5% of 0.8 s: same overshoot onset at 0.7 s. */
+    87.5% {
+        transform: translateY(-1%);
+        animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    /* Recovery still takes 0.1 s. */
+    to { transform: translateY(0); }
+}
+
+.hero-sub {
+    margin-top: clamp(1.5rem, 3vw, 2.25rem);
+    font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.4rem);
+    color: rgba(239, 238, 233, 0.75); font-weight: 300;
+    max-width: 34ch;
+    opacity: 0;
+}
+/* Start the delay when the hero is ready, not behind the preloader. */
+body.loaded .hero-sub {
+    animation: heroSubtitleFade 0.8s ease 3s both;
+}
+@keyframes heroSubtitleFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.scroll-cue {
+    position: absolute; bottom: 5.5rem; left: 50%; transform: translateX(-50%); z-index: 2;
+    display: flex; flex-direction: column; align-items: center;
+}
+/* Pista 3px. El destello lima cae por dentro (overflow:hidden) para que
+   NUNCA se vea estela por debajo de la barra. El glow va DENTRO también,
+   por encima de la pista, muy sutil, solo en la barra visible. */
+.scroll-cue-line {
+    width: 3px; height: 56px; background: var(--line); position: relative; overflow: hidden;
+    z-index: 0;
+}
+/* Glow sutil por ENCIMA: dentro de la barra, con blur suave y opacidad mínima.
+   Al estar en overflow:hidden, no deja rastro por debajo. */
+.scroll-cue-line::before {
+    content: ""; position: absolute; inset: 0;
+    background: var(--lime); opacity: 0;
+    filter: blur(4px); z-index: 1; pointer-events: none;
+    animation: cueDrop 2.2s var(--ease-out) infinite,
+               cueGlow 2.2s var(--ease-out) infinite;
+}
+.scroll-cue-line::after {
+    content: ""; position: absolute; inset: 0;
+    background: var(--lime); /* violeta → lima (27/09/2026) */
+    z-index: 2;
+    animation: cueDrop 2.2s var(--ease-out) infinite;
+}
+@keyframes cueDrop {
+    0% { transform: translateY(-100%); }
+    60%, 100% { transform: translateY(100%); }
+}
+@keyframes cueGlow {
+    0%, 100% { opacity: 0; }
+    12%, 55% { opacity: 0.12; }
+}
+
+.hero-marquee {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 2;
+    border-top: 1px solid var(--line);
+    padding: 0.9rem 0; overflow: hidden;
+    background: rgba(5, 5, 5, 0.35);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+.marquee-track {
+    display: flex; width: max-content;
+    animation: marquee 28s linear infinite;
+    font-family: var(--font-mono); font-size: 0.72rem;
+    letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted);
+    white-space: nowrap;
+}
+.marquee-track.reverse { animation-direction: reverse; }
+/* Pausar solo la marquesina del hero mientras el menú la cubre. */
+body.menu-open .hero-marquee .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+.hero-marquee .marquee-dot,
+.marquee-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    font-size: 5px;
+    line-height: 5px;
+    border-radius: 50%;
+    background-color: currentColor;
+    vertical-align: middle;
+    position: relative;
+    top: -0.1em;
+    overflow: hidden;
+    text-align: center;
+    letter-spacing: normal;
+}
+
+/* ── HERO · LOG DE INFERENCIA (trace del modelo) ───────────────
+   Panel tipo terminal a la derecha del hero con el trace de un forward pass
+   (script.js §6c). El texto es literal: lo único que se mueve son los números,
+   reescritos por un "cabezal" que recorre las líneas en ciclos de 5 s.
+   Ubicación/encuadre:
+   · right NEGATIVO → el panel se sale por el margen derecho y lo recorta el
+     overflow:hidden del .hero, así que nunca se ve completo: de cada línea
+     entran en cuadro ~63 caracteres.
+   · top: var(--header-h) → la primera línea arranca donde acaba el ES/EN de la
+     cabecera, sin aire de más; bottom: calc(var(--marquee-h) + .75rem) → muere
+     donde empieza la marquesina horizontal del fondo.
+   · SIN CAJA: ni fondo, ni borde, ni tiras de Estado (cabecera con la dirección
+     y pie con CYCLE/barra). Es solo texto flotando sobre el vídeo; lo integran
+     la opacity .28, el modo screen y la máscara izquierda (38%). Un lavado
+     overlay independiente tiñe el vídeo por detrás del trace.
+   · z-index 1 (bajo el texto, z-index 2; sobre el velo) y pointer-events:none
+     para no robar ni clics ni hover al hero.
+   · el font-size NO está fijado aquí: el JS calcula --log-fs para que quepa el
+     log completo en el alto disponible (y lo repite si a ese tamaño sobra). */
+/* Capa atmosférica: punto medio entre visible y fundido */
+.hero-log-blend {
+    position: absolute; z-index: 1; pointer-events: none;
+    top: var(--header-h);
+    bottom: calc(var(--marquee-h) + 0.75rem);
+    right: calc(-16em - 40px);
+    width: 54em;
+    background:
+        radial-gradient(ellipse 76% 70% at 62% 48%,
+            rgba(160, 100, 255, 0.28) 0,
+            rgba(163, 223, 2, 0.14) 38%,
+            transparent 72%),
+        radial-gradient(ellipse 50% 36% at 78% 22%,
+            rgba(163, 223, 2, 0.10) 0,
+            transparent 62%);
+    opacity: 0.45;
+    mix-blend-mode: overlay;
+    filter: blur(0.5px) saturate(1.05) contrast(1.0);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 calc(38% + 35px));
+            mask-image: linear-gradient(to right, transparent 0, #000 calc(38% + 35px));
+}
+.hero-log-blend::before {
+    content: ""; position: absolute; inset: -12%;
+    background:
+        radial-gradient(ellipse 58% 48% at 68% 28%, rgba(163, 223, 2, 0.16) 0, transparent 58%),
+        radial-gradient(ellipse 44% 38% at 42% 72%, rgba(160, 100, 255, 0.20) 0, transparent 62%);
+    mix-blend-mode: soft-light;
+    opacity: 0.45;
+    pointer-events: none;
+}
+.hero-log {
+    position: absolute; z-index: 1; pointer-events: none;
+    top: var(--header-h);
+    bottom: calc(var(--marquee-h) + 0.75rem);
+    display: flex; flex-direction: column;
+    /* Ancho y sangrado en `em` —no en vw— a propósito: como el font-size lo
+       escala el JS, el recorte lateral es siempre el mismo. Los 40 px extra
+       empujan el bloque fuera de cuadro: se ve menos y baja un punto su
+       presencia (estaba demasiado presente pegado al margen). */
+    right: calc(-16em - 40px);
+    width: 54em;
+    opacity: 0.28;
+    /* El texto usa screen; .log-body aporta el overlay suave de integración. */
+    mix-blend-mode: screen;
+    filter: contrast(1.18) brightness(1.06) saturate(1.05) blur(0.18px);
+    isolation: isolate;
+    padding: 0 0.9rem;
+    font-family: var(--font-code);
+    font-size: var(--log-fs, clamp(0.44rem, 0.62vw, 0.62rem));
+    line-height: 1.3;
+    letter-spacing: 0; font-variant-ligatures: none;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 calc(38% + 35px));
+            mask-image: linear-gradient(to right, transparent 0, #000 calc(38% + 35px));
+}
+/* Scanlines sutiles en soft-light: se funden con el vídeo y con el texto, efecto CRT/holograma */
+.hero-log::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: repeating-linear-gradient(0deg,
+        transparent 0 2px,
+        rgba(255, 255, 255, 0.03) 2px 3px);
+    mix-blend-mode: soft-light;
+    opacity: 0.45;
+}
+/* min-height:0 → el cuerpo ocupa todo el alto del panel; overflow:hidden
+   recorta lo que no llegue a caber.
+   Degradado superior: las primeras líneas se disuelven bajo la cabecera en vez
+   de empezar de golpe. Va aquí y no en el panel porque .hero-log ya gasta su
+   máscara en el degradado izquierdo y CSS no compone dos direcciones en una
+   sola capa: anidando, las dos máscaras se multiplican solas.
+   Es MENOR que el lateral (4.5rem frente al 38% del ancho, ~21em). */
+.log-body {
+    flex: 1; min-height: 0; padding: 0; overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 4.5rem);
+            mask-image: linear-gradient(to bottom, transparent 0, #000 4.5rem);
+    /* overlay suave: letras teñidas por el vídeo, pero legibles */
+    mix-blend-mode: overlay;
+}
+/* Terminal: punto medio — visible pero fundido con el vídeo */
+.log-line {
+    display: block; white-space: pre;
+    color: rgba(239, 238, 233, 0.52);
+    text-shadow: 0 0 8px rgba(160, 100, 255, 0.14);
+    mix-blend-mode: screen;
+    opacity: 0.88;
+    filter: blur(0.15px);
+}
+.log-num {
+    color: rgba(163, 223, 2, 0.60);
+    text-shadow: 0 0 8px rgba(163, 223, 2, 0.28), 0 0 16px rgba(163, 223, 2, 0.14);
+    filter: brightness(1.08) saturate(1.0);
+    mix-blend-mode: screen;
+}
+/* Cursor de escritura: bloque verde ácido parpadeando justo donde se está
+   escribiendo. Viaja al final de la línea activa; no hay ninguna franja ni
+   barrido, el único foco del bloque es este cursor.
+   Ahora visible pero fundido: screen + glow sutil. */
+.log-caret {
+    display: inline-block; vertical-align: text-bottom;
+    width: 0.6em; height: 1em; margin-left: 0.15em;
+    background: var(--lime);
+    opacity: 0.72;
+    box-shadow: 0 0 8px rgba(163, 223, 2, 0.35);
+    mix-blend-mode: screen;
+    animation: logCaret 1.1s steps(1, end) infinite;
+}
+body.menu-open .log-caret { animation-play-state: paused; }
+@keyframes logCaret { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+/* Móvil: el bloque del hero (kicker + título + sub) se sube entero para
+   separarlo del SCROLL. El cue y la marquee son absolutos y ocupan ~10.5rem
+   al fondo; reservarlos con padding-bottom sube el bloque centrado y evita
+   que en pantallas cortas el texto pise el cue. */
+@media (max-width: 900px) {
+    .hero { padding-bottom: 10.5rem; }
+    /* En móvil mantenemos el trace sobre el vídeo, pero lo desplazamos más
+       hacia la derecha para que funcione como textura lateral y no compita
+       con el titular. El halo acompaña al mismo encuadre. */
+    .hero-log,
+    .hero-log-blend { right: calc(-24em - 40px); }
+}
+
+/* ── Generic reveal utilities ────────────────────────────── */
+[data-reveal] {
+    opacity: 0; transform: translateY(36px);
+    transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+}
+[data-reveal].in { opacity: 1; transform: translateY(0); }
+[data-reveal-delay="1"] { transition-delay: 0.12s; }
+[data-reveal-delay="2"] { transition-delay: 0.24s; }
+[data-reveal-delay="3"] { transition-delay: 0.36s; }
+[data-reveal-delay="4"] { transition-delay: 0.48s; }
+
+.line { display: block; overflow: hidden; }
+.line-inner {
+    display: block; transform: translateY(110%);
+    transition: transform 1s var(--ease-out);
+}
+.reveal-lines.in .line:nth-child(1) .line-inner { transform: translateY(0); transition-delay: 0.05s; }
+.reveal-lines.in .line:nth-child(2) .line-inner { transform: translateY(0); transition-delay: 0.17s; }
+.reveal-lines.in .line:nth-child(3) .line-inner { transform: translateY(0); transition-delay: 0.29s; }
+
+.accent { color: var(--violet); font-style: italic; }
+em { font-style: normal; color: var(--violet); }
+/* Palabra concreta en lila dentro de un titular (recta, sin cursiva).
+   El color es el mismo token de marca: --violet (#a064ff). */
+.violet { color: var(--violet); }
+/* Cursiva para las palabras violeta de titulares (Montserrat carga ital 800). */
+.italic { font-style: italic; }
+/* Difracción RGB sutil en los bordes de los titulares blancos.
+   Split de canal anamórfico: penumbra rojo-magenta en el borde izquierdo
+   y cian en el derecho — mismos colores que la fringe TV de la sección
+   statement (#ff245f / #00d6ff). Las sombras se pintan bajo el glifo,
+   así solo asoma un hilo de color en el contorno. El offset en em escala
+   con la fuente: el efecto se mantiene igual de sutil en móvil y desktop.
+   Se aplica a todas las palabras de los titulares (blancas y violetas),
+   salvo acentos especiales (el × lima de HUMAN INTUITION × MACHINE SYNTHESIS). */
+.diffraction {
+    text-shadow:
+        -0.009em 0 0 rgba(255, 36, 95, 0.35),
+         0.009em 0 0 rgba(0, 214, 255, 0.35);
+}
+/* × de HUMAN INTUITION × MACHINE SYNTHESIS: giro CONTINUO hacia la derecha
+   (sentido horario), en loop y sin retroceder nunca = movimiento de izquierda
+   a derecha continuo, con la misma curva y el OVERSHOOT, ahora más rápido.
+   Antes era un ping-pong × (0°) ↔ + (45°) con `alternate`: giraba a la derecha
+   y volvía sobre sus pasos. Ahora solo gira a la derecha.
+   Cómo cierra el loop sin salto: el × es simétrico a 90° (90° y 0° pintan el
+   mismo glifo), así que el ciclo son DOS barridos de 45° = 90° en total y al
+   repetir vuelve a arrancar desde una posición ópticamente idéntica a la de
+   salida. Un solo barrido de 45° por ciclo no vale: al reiniciar, el + de 45°
+   saltaría de golpe al × de 0°, y ese salto sí se ve.
+   El ciclo se acorta de 2.6 s a 1.8 s (≈44% más rápido); se conserva la misma
+   curva de giro, con wind-up, overshoot y pausas, pero todo sucede antes.
+   font-style: normal para que el glifo conserve su simetría de 4-fold
+   (reposo × y + perfectos); inline-block para el transform.
+   transform-origin: centro visual exacto de la tinta del × en Montserrat 700,
+   el peso que hereda de .about-title
+   (ink x:[90,510] y:[137,563] @1000upm; con line-height 1.02 la baseline cae
+   a 0.8685em del top de la caja → centro de la tinta en 0.3em, 0.5185em).
+   Sin esto, el giro default orbita el centro de la caja, ~0.15em más arriba. */
+.cross-turn {
+    display: inline-block;
+    font-style: normal;
+    color: var(--lime); /* verde corporativo */
+    transform-origin: 0.3em 0.5185em;
+    /* sin `alternate`: la dirección no se invierte nunca; dos barridos de 45°
+       cierran el loop en 1.8 s. */
+    animation: crossTurn 1.8s ease-in-out infinite;
+}
+/* El giro no arranca ni aterriza en seco: se estira un poco antes de salir y
+   se pasa de largo al llegar, como un muelle (≈4°, imperceptible pero que
+   quita la sensación de movimiento mecánico). Cada barrido avanza 45° y son
+   dos por ciclo (45° + 45° = 90° ≡ 0°: ahí está el loop):
+     · pausa    → 0.35 s quieto entre los dos barridos (× o +, da igual).
+     · comienzo → wind-up a -4°: retrocede un pelo y de ahí arranca el barrido.
+     · tramo    → 53° de recorrido con ease-in-out (velocidad 0 en los topes):
+                  arranca en -4° y desemboca 4° más allá de los 45° del paso.
+     · final    → rebote de asentamiento: desde esos 49° vuelve a los 45°.
+   ease-out en los dos tramos cortos (wind-up y retorno) porque en ambos la
+   velocidad debe morir en el extremo; ease-in-out en el barrido largo.
+   Los dos barridos son idénticos (mismos tiempos, mismos grados de recorrido)
+   y el segundo desemboca en 90°, que se ve igual que el 0° del primero: al
+   repetir, el × retoma desde ahí sin ningún salto y sigue hacia la derecha.
+   La curva porcentual se conserva; el ciclo de 1.8 s reduce cada tramo y pausa
+   un 31% respecto a los 2.6 s anteriores (ritmo global ≈44% más rápido). */
+@keyframes crossTurn {
+    /* barrido 1: 0° → 45° */
+    0%, 9.75%    { transform: rotate(0deg);  animation-timing-function: ease-out; }    /* pausa ~0.18 s */
+    12.75%       { transform: rotate(-4deg); animation-timing-function: ease-in-out; } /* wind-up */
+    37.25%       { transform: rotate(49deg); animation-timing-function: ease-out; }    /* fin del barrido */
+    40.25%, 50%  { transform: rotate(45deg); }                                         /* asentado + pausa */
+    /* barrido 2: 45° → 90° (y 90° ≡ 0°, así que el loop engancha sin salto) */
+    59.75%       { transform: rotate(45deg); animation-timing-function: ease-out; }    /* fin de la pausa */
+    62.75%       { transform: rotate(41deg); animation-timing-function: ease-in-out; } /* wind-up */
+    87.25%       { transform: rotate(94deg); animation-timing-function: ease-out; }    /* fin del barrido */
+    90.25%, 100% { transform: rotate(90deg); }                                         /* asentado + pausa */
+}
+
+/* ── Sections base ───────────────────────────────────────── */
+section { position: relative; }
+.section-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 2rem; flex-wrap: wrap;
+    padding: clamp(5rem, 12vw, 9rem) var(--pad) clamp(2rem, 5vw, 3.5rem);
+}
+.section-title {
+    font-family: var(--font-head); font-weight: 700; /* 800 → 700 (25/09/2026) */
+    font-size: clamp(2.8rem, 8.5vw, 7.5rem);
+    line-height: 1.0; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.section-side {
+    font-family: var(--font-mono); font-size: 0.75rem;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted); max-width: 30ch; line-height: 2;
+    padding-bottom: 0.8rem;
+}
+
+/* Móvil/tablet: el texto lateral de DNAi se alinea por abajo con el título
+   (última línea de texto sobre la línea base de "DNAi"). */
+@media (max-width: 1024px) {
+    .services .section-head { align-items: last baseline; }
+    .services .section-side { padding-bottom: 0; }
+}
+
+/* ── STATEMENT ───────────────────────────────────────────── */
+.statement {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(7rem, 18vw, 14rem) var(--pad);
+}
+/* Metaballs propios, inspirados en el efecto de unión/separación de h2a.lu.
+   El filtro actúa solo sobre los círculos, nunca sobre el texto. La opacidad
+   se aplica DESPUÉS del umbral alfa para conservar los puentes entre formas. */
+.statement-background {
+    --statement-edge-tv: 0.35;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    user-select: none;
+}
+.statement-background::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, var(--bg) 0%, transparent 85%),
+        linear-gradient(0deg, var(--bg), transparent 22%, transparent 78%, var(--bg));
+}
+/* Old-TV chromatic fringe, alpha-clipped to the circular silhouettes. */
+.statement-tv-chroma {
+    opacity: var(--statement-edge-tv, 0);
+    mix-blend-mode: screen;
+    pointer-events: none;
+}
+.statement-background.has-liquid .statement-tv-chroma { display: none; }
+.statement-metaballs {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: var(--violet);
+    filter: blur(1px);
+}
+/* Fallback: el color húmedo aparece solo en el contacto entre círculos. */
+.statement-watercolor { opacity: 0.96; mix-blend-mode: normal; }
+/* Native WebGL enhancement: fallback stays intact until the first frame.
+   Mask / blend layers belong only to the fallback and must not double-render. */
+.statement-liquid {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: none;
+    filter: blur(1px);
+}
+.statement-background.has-liquid .statement-liquid { display: block; }
+.statement-background.has-liquid .statement-metaballs { display: none; }
+/* Bolas del statement ocultas temporalmente; se conservan sus capas SVG/WebGL. */
+.statement-background > .statement-metaballs,
+.statement-background > .statement-liquid { display: none !important; }
+.statement-background.has-liquid.is-animating .statement-orb { animation-play-state: paused; }
+.statement-metaball-field { opacity: 0.32; }
+.statement-body { fill: var(--violet); }
+.statement-orb {
+    animation: statement-orbit-a 22s ease-in-out infinite;
+    animation-play-state: paused;
+}
+.statement-background.is-animating .statement-orb { animation-play-state: running; }
+.statement-orb--2 { animation-name: statement-orbit-b; animation-duration: 19s; }
+.statement-orb--3 { animation-name: statement-orbit-c; animation-duration: 24s; }
+.statement-orb--4 { animation-name: statement-orbit-d; animation-duration: 21s; }
+.statement-orb--5 { animation-name: statement-orbit-e; animation-duration: 18s; }
+@keyframes statement-orbit-a {
+    0%, 100% { transform: translate(-140px, -130px); }
+    50% { transform: translate(-40px, 10px); }
+}
+@keyframes statement-orbit-b {
+    0%, 100% { transform: translate(90px, 65px); }
+    50% { transform: translate(-310px, -200px); }
+}
+@keyframes statement-orbit-c {
+    0%, 100% { transform: translate(80px, -70px); }
+    50% { transform: translate(-300px, 120px); }
+}
+@keyframes statement-orbit-d {
+    0%, 100% { transform: translate(-90px, 65px); }
+    50% { transform: translate(250px, -210px); }
+}
+@keyframes statement-orbit-e {
+    0%, 100% { transform: translate(-140px, 65px); }
+    50% { transform: translate(180px, -160px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .statement-orb { animation: none; }
+}
+.statement-text {
+    font-family: var(--font-head); font-weight: 600; /* 700 → 600 (25/09/2026) */
+    font-size: clamp(1.9rem, 5.4vw, 4.6rem);
+    line-height: 1.2; letter-spacing: 0.02em;
+    max-width: 22ch;
+}
+/* «--lit» es el grado de encendido de cada letra, de 0 (apagada) a 1
+   (encendida). La escribe script.js durante el barrido del scroll (§6): el
+   texto se reparte en letras y cada una lleva su valor, así que la luz pasa de
+   una a la siguiente sin escalones. Registrada como <number> para poder usarla
+   dentro de un calc() —opacidad— y de un color-mix() —el violeta del acento—.
+   Sin script se queda en su valor de partida: el texto se ve como siempre,
+   apagado. (30/09/2026) */
+@property --lit {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+/* Sin transition de CSS a propósito: el barrido ya llega continuo desde el
+   scroll y una transición por letra reiniciaría su cuenta en cada frame (el
+   encendido se quedaría atrás y temblaría). El suavizado lo pone script.js con
+   un amortiguado corto, independiente del ritmo de refresco. */
+/* La geometría no cambia al repartir el texto: entre cajas inline no hay
+   kerning ni ligaduras, así que se apagan en las dos formas —palabra entera y
+   letra suelta— y una línea nunca se recoloca al arrancar el script. */
+.statement-text span {
+    font-kerning: none;
+    font-variant-ligatures: none;
+    opacity: calc(0.14 + 0.86 * var(--lit, 0));
+    /* Sombra oscura en cada glifo: se lee como proyección cuando el color
+       animado pasa por debajo del texto, y acompaña el barrido de --lit. */
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+/* El violeta no entra de golpe al final de la palabra: se mezcla con el blanco
+   a la vez que la letra se enciende, así que el color acompaña al barrido.
+   Donde no hay color-mix() la declaración se descarta y queda el violeta plano
+   de .accent. */
+.statement-text span.accent {
+    color: color-mix(in srgb, var(--violet) calc(var(--lit, 0) * 100%), var(--fg));
+}
+
+/* ── Oculto por petición del cliente (24/09/2026):
+      texto lateral de info de la sección WORK.
+      El HTML y el CSS original se conservan; solo se desactiva aquí. ── */
+.work .section-side { display: none; }
+
+/* Oculto por petición del cliente (24/09/2026):
+   marquesina gigante con los nombres de proyectos entre WORK y DNAi. */
+.strip-marquee { display: none; }
+
+/* ── WORK ────────────────────────────────────────────────── */
+.work { padding-bottom: clamp(4rem, 10vw, 8rem); }
+.work-list { border-top: 1px solid var(--line); }
+.work-row {
+    /* El alto de la fila lo determina la flecha (font-size × line-height 1.65).
+       Sumamos un 7,5% del alto en cada lado al abrir: 15% de alto total,
+       sin escalar el texto ni recortar el fotograma. */
+    --work-row-pad: clamp(1.4rem, 3.2vw, 2.4rem);
+    --work-row-content-h: clamp(1.98rem, 3.96vw, 2.97rem);
+    display: grid;
+    grid-template-columns: 5.5rem 1fr auto;
+    align-items: center; gap: 1.5rem;
+    padding: var(--work-row-pad) var(--pad);
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+    transition: padding-block 0.55s var(--ease-out), padding-left 0.5s var(--ease-out), background 0.5s;
+}
+/* Escritorio y móvil: las filas conservan su espacio en la lista, pero entran
+   desde la izquierda con profundidad al terminar el título WORK. La clase se
+   añade por JS únicamente cuando hay animación; sin JS todo sigue visible. */
+@media (prefers-reduced-motion: no-preference) {
+    .work.work-3d-ready .work-list {
+        perspective: 1100px;
+        perspective-origin: 15% 50%;
+    }
+    /* El carril envuelve las filas (hacen falta un padre que se pueda desplazar
+       en horizontal sin pelearse con la entrada 3D de cada fila), así que la
+       perspectiva tiene que estar también aquí: si no, las filas dejan de ser
+       hijas directas del listado y la entrada se vería plana (aplanada por el
+       padre). Mismo punto de fuga que el listado. */
+    .work.work-3d-ready .work-track {
+        perspective: 1100px;
+        perspective-origin: 15% 50%;
+    }
+    .work.work-3d-ready .work-row {
+        opacity: 0;
+        transform-origin: left center;
+        transform: translate3d(clamp(-420px, -30vw, -160px), 0, -240px) rotateY(-62deg) rotateX(7deg);
+        backface-visibility: hidden;
+    }
+    .work.work-3d-ready .work-row.work-row-visible {
+        animation: work-row-enter 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    /* Una fila alcanzada mediante Tab debe ser visible aunque aún no haya
+       pasado por el observador de scroll. */
+    .work.work-3d-ready .work-row:focus-visible {
+        opacity: 1;
+        transform: none;
+        animation: none;
+    }
+}
+@keyframes work-row-enter {
+    /* Los filtros SVG desenfocan solo en X (stdDeviation Y = 0), como el
+       desplazamiento de entrada; se va disipando hasta acabar nítido. */
+    from { opacity: 0; filter: url(#work-blur-x6); transform: translate3d(clamp(-420px, -30vw, -160px), 0, -240px) rotateY(-62deg) rotateX(7deg); }
+    20% { filter: url(#work-blur-x4); }
+    40% { filter: url(#work-blur-x2); }
+    60% { filter: none; }
+    to { opacity: 1; filter: none; transform: translate3d(0, 0, 0) rotateY(0) rotateX(0); }
+}
+.work-row:hover, .work-row:focus-visible {
+    /* Foto y degradado arrancan primero; solo la apertura espera 0,3 s.
+       Al salir, la caja vuelve a su tamaño sin demora. */
+    transition-delay: 0.3s, 0s, 0s;
+    padding-block: calc(var(--work-row-pad) + (2 * var(--work-row-pad) + var(--work-row-content-h) + 1px) * 0.075 + 22.5px);
+}
+/* Al hacer clic, la caja se amplía para contener el fotograma de salida
+   (03/10/2026): el clon fijo (.work-transition--departure) crece un 28% y
+   asomaba por fuera de las líneas de la fila. La línea superior de la caja
+   es el border-bottom de la fila ANTERIOR y no puede moverse, así que el
+   clon escala anclado a su borde superior (transform-origin: top) y la fila
+   crece solo hacia abajo: JS suma ese 28% del alto al padding inferior —en
+   px, sobre el rect medido al hacer clic— con la misma curva y duración
+   (0,42 s) que el clon, y la línea inferior (propia de la fila) baja con la
+   caja. La fila se alza sobre sus vecinas para que el fotograma nunca se
+   vea fuera de la caja. */
+.work-row.is-departing {
+    transition: padding 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 2;
+}
+/* El degradado lila ya no funde por opacidad: entra en barrido de derecha a
+   izquierda — la caja se descubre desde su borde derecho hacia el izquierdo
+   recortando el ::before con clip-path (28/09/2026). Al salir el cursor el
+   barrido se recoge de vuelta hacia la derecha.
+   Suavizado (05/10/2026, a petición del cliente): menos intensidad (0,14 → 0,08)
+   y desvanecido más largo (55% → 70%), para que la caja se tiña de lila con
+   calma en vez de notarse el lavado al pasar el cursor. La opacidad baja NO se
+   toca (el barrido sigue siendo el mismo): lo que cambia es el degradado. */
+.work-row::before {
+    content: ""; position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(90deg, rgba(160, 100, 255, 0.08), transparent 70%);
+    -webkit-clip-path: inset(0 0 0 100%);
+            clip-path: inset(0 0 0 100%);
+    transition: -webkit-clip-path 0.6s var(--ease-out), clip-path 0.6s var(--ease-out);
+}
+.work-row:hover::before, .work-row:focus-visible::before {
+    -webkit-clip-path: inset(0 0 0 0);
+            clip-path: inset(0 0 0 0);
+}
+
+/* Fotograma del proyecto dentro de la fila: mitad derecha,
+   fundido con el degradado lila→negro del hover.
+   El brillo lila del fundido baja con el degradado de la caja (05/10/2026):
+   0,22 → 0,16, para que la foto entre por negro y no por violeta. */
+.work-row::after {
+    content: ""; position: absolute; top: 0; right: 0; bottom: 0;
+    width: 50%;
+    background-image:
+        linear-gradient(to right, var(--bg) 0%, rgba(160, 100, 255, 0.16) 30%, rgba(5, 5, 5, 0) 70%),
+        var(--img, none);
+    background-size: cover;
+    background-position: center;
+    -webkit-mask-image: linear-gradient(to left, #000 42%, transparent 98%);
+            mask-image: linear-gradient(to left, #000 42%, transparent 98%);
+    opacity: 0; transform: scale(1.06);
+    transition: opacity 0.55s var(--ease-out), transform 0.9s var(--ease-out);
+    pointer-events: none; z-index: 0;
+}
+.work-row:hover::after, .work-row:focus-visible::after { opacity: 1; transform: scale(1); }
+
+/* El fotograma se descubre en bandas inclinadas ~12° respecto a la vertical,
+   como la cursiva de la web. Componemos las bandas con el fundido lateral
+   existente; sin soporte para máscaras compuestas, queda el fade original. */
+@property --work-stripe {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+@supports (mask-composite: intersect) {
+    .work-row::after {
+        --work-stripe: 0px;
+        -webkit-mask-image:
+            linear-gradient(to left, #000 42%, transparent 98%),
+            repeating-linear-gradient(102deg, #000 0 var(--work-stripe), transparent var(--work-stripe) 32px);
+        mask-image:
+            linear-gradient(to left, #000 42%, transparent 98%),
+            repeating-linear-gradient(102deg, #000 0 var(--work-stripe), transparent var(--work-stripe) 32px);
+        -webkit-mask-composite: source-in;
+        mask-composite: intersect;
+        transition: --work-stripe 0.7s var(--ease-out), opacity 0.35s, transform 0.9s var(--ease-out);
+    }
+    .work-row:hover::after, .work-row:focus-visible::after { --work-stripe: 32px; }
+}
+
+/* Encuadre vertical a la altura de los ojos, por proyecto */
+.work-row[href*="project-distant"]::after  { background-position: center 42%; }
+.work-row[href*="project-exit"]::after     { background-position: center 30%; }
+.work-row[href*="project-farewell"]::after { background-position: center 40%; }
+/* Desplazar el fotograma de IAD hacia arriba para mostrar las manos del personaje. */
+.work-row[href*="project-iad"]::after     { background-position: center 88%; }
+.work-row[href*="project-ryuu"]::after     { background-position: center 45%; }
+.work-row:hover { padding-left: calc(var(--pad) + 1.4rem); }
+.work-row > * { position: relative; z-index: 1; }
+
+.work-num {
+    font-family: var(--font-mono); font-size: 0.75rem;
+    letter-spacing: 0.2em; color: var(--muted);
+    transition: color 0.4s;
+    position: relative;   /* ancla de las copias del glitch (::before/::after) */
+}
+.work-row:hover .work-num { color: var(--violet); }
+.work-row:focus-visible .work-num { color: var(--violet); }
+
+/* ── Glitch digital en los números de WORK (solo escritorio) ──
+   Al pasar el cursor por un proyecto, el número se pone lila (regla de
+   arriba) y, a la vez, se rompe como una señal de vídeo degradada: el
+   número original recibe un corte cromático (rojo/cian, el mismo del
+   filtro statement-tv-fringe) y dos copias sueltas (::before en lima,
+   ::after en cian) se desplazan lateralmente mostrando cada una una
+   franja distinta del número, como un bloque descuadrado.
+   Sólo en escritorio (≥1025px, que es donde la sección se convierte en el
+   carril horizontal de proyectos) y sólo con puntero fino: por debajo la
+   lista es vertical y en táctil no hay hover, así que el efecto no se vería
+   nunca. Con prefers-reduced-motion el número se queda lila, sin romperse:
+   el glitch es movimiento puro, y ahí no se mueve nada. */
+@media (min-width: 1025px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .work-num::before,
+    .work-num::after {
+        content: attr(data-num);
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s linear;
+    }
+    .work-row:hover .work-num,
+    .work-row:focus-visible .work-num {
+        text-shadow:
+            -0.08em 0 0 rgba(255, 36, 95, 0.55),
+             0.08em 0 0 rgba(0, 214, 255, 0.55);
+        animation: work-num-jitter 0.26s steps(2, end) infinite;
+    }
+    .work-row:hover .work-num::before,
+    .work-row:focus-visible .work-num::before {
+        color: var(--lime);
+        opacity: 0.8;
+        animation: work-num-glitch-a 0.36s steps(3, end) infinite;
+    }
+    .work-row:hover .work-num::after,
+    .work-row:focus-visible .work-num::after {
+        color: #00d6ff;
+        opacity: 0.8;
+        animation: work-num-glitch-b 0.36s steps(3, end) infinite;
+    }
+}
+/* Franjas del glitch: cada copia enseña una banda distinta del número y la
+   desplaza lateralmente, como un bloque de vídeo descuadrado. */
+@keyframes work-num-glitch-a {
+    0%   { transform: translate(0, 0);    clip-path: inset(10% 0 60% 0); }
+    33%  { transform: translate(-3px, 0); clip-path: inset(42% 0 30% 0); }
+    66%  { transform: translate(2px, 0);  clip-path: inset(72% 0 5% 0); }
+    100% { transform: translate(0, 0);    clip-path: inset(10% 0 60% 0); }
+}
+@keyframes work-num-glitch-b {
+    0%   { transform: translate(0, 0);    clip-path: inset(44% 0 32% 0); }
+    33%  { transform: translate(3px, 0);  clip-path: inset(70% 0 8% 0); }
+    66%  { transform: translate(-2px, 0); clip-path: inset(8% 0 58% 0); }
+    100% { transform: translate(0, 0);    clip-path: inset(44% 0 32% 0); }
+}
+@keyframes work-num-jitter {
+    0%, 100% { transform: translate(0, 0); }
+    50%      { transform: translate(-1px, 0); }
+}
+
+/* ── Mismo glitch en móvil/tablet, sólo con rollover ──
+   Por debajo de 1025px la lista es vertical, pero el efecto se comporta
+   igual que en escritorio: el número está en reposo hasta que la fila recibe
+   hover (o foco visible), momento en el que se pone lila —regla global de
+   .work-row:hover .work-num— y se rompe con el corte rojo/cian, el temblor
+   de 1 px y las dos copias lima/cian de las mismas franjas y tiempos.
+   Las copias arrancan invisibles y sólo se encienden con el hover, así que
+   en táctil sin hover el número queda como estaba. Con «reducir movimiento»
+   no se aplica, igual que en escritorio. */
+@media (max-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .work-num::before,
+    .work-num::after {
+        content: attr(data-num);
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s linear;
+    }
+    .work-row:hover .work-num,
+    .work-row:focus-visible .work-num {
+        text-shadow:
+            -0.08em 0 0 rgba(255, 36, 95, 0.55),
+             0.08em 0 0 rgba(0, 214, 255, 0.55);
+        animation: work-num-jitter 0.26s steps(2, end) infinite;
+    }
+    .work-row:hover .work-num::before,
+    .work-row:focus-visible .work-num::before {
+        color: var(--lime);
+        opacity: 0.8;
+        animation: work-num-glitch-a 0.36s steps(3, end) infinite;
+    }
+    .work-row:hover .work-num::after,
+    .work-row:focus-visible .work-num::after {
+        color: #00d6ff;
+        opacity: 0.8;
+        animation: work-num-glitch-b 0.36s steps(3, end) infinite;
+    }
+}
+
+.work-title {
+    /* Ajuste pedido por el cliente (24/09/2026): bajada fuerte de tamaño.
+       Escala completa más pequeña (antes 70.4px en desktop y 30.4px en móvil):
+       ahora ~40px desktop / ~21px móvil, un ~43% menos.
+       Ajuste (25/09/2026): peso bajado un paso, 700 → 600, para compensar con
+       el logo y con las cabeceras de sección (ahora a 700). */
+    font-family: var(--font-head); font-weight: 600;
+    font-size: clamp(1.3rem, 3.2vw, 2.5rem);
+    line-height: 1; text-transform: uppercase; letter-spacing: 0.04em;
+    transition: transform 0.55s var(--ease-out), color 0.4s;
+}
+.work-row:hover .work-title { transform: translateX(0.6rem); }
+.work-go {
+    font-size: clamp(1.2rem, 2.4vw, 1.8rem); color: var(--muted);
+    transition: transform 0.5s var(--ease-out), color 0.4s;
+}
+.work-row:hover .work-go { transform: translate(6px, -6px) rotate(0deg); color: var(--lime); }
+
+.work-follower {
+    position: fixed; top: 0; left: 0; z-index: 5;
+    width: clamp(220px, 24vw, 340px); aspect-ratio: 4 / 5;
+    overflow: hidden; pointer-events: none;
+    opacity: 0; transform: translate(-50%, -50%) scale(0.85) rotate(-4deg);
+    transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.work-follower.visible { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+.work-follower img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (hover: none), (max-width: 900px) {
+    .work-follower { display: none; }
+    .work-row { grid-template-columns: 3.5rem 1fr auto; }
+}
+
+/* ── WORK · RECORRIDO HORIZONTAL EN ESCRITORIO ───────────────
+   En pantallas de 1025px o más el listado de los 10 proyectos deja de ser una
+   lista vertical: la sección se queda fija en pantalla (sticky) mientras el
+   scroll vertical avanza por los proyectos hacia la derecha, uno tras otro, y
+   al llegar al último se libera y el scroll sigue normal hacia About.
+
+   Cómo se sostiene:
+   · La sección mide una pantalla más el recorrido del carril (--work-run, en
+     px, lo mide script.js). Como el recorrido y el alto extra son el mismo
+     número, el borde por el que la sección se suelta cae justo cuando el
+     proyecto 10 queda a la vista: no sobra hueco ni falta recorrido.
+   · .work-view es lo que se queda pegado (top: 0) y .work-list, con el carril
+     dentro, es la ventana que lo recorta. El desplazamiento horizontal es un
+     translate del carril, 1:1 con el scroll del documento: no hay motor de
+     scroll propio, así que la inercia de smooth-scroll.js, el scroll nativo y
+     las anclas siguen funcionando igual.
+   · Cada proyecto es un panel de casi dos tercios de ventana con el siguiente
+     asomando por la derecha: se ve que hay más y hacia dónde sigue.
+   · El raíl inferior (10 muescas) dice en qué punto del recorrido se está;
+     script.js enciende la muesca del proyecto en curso (el contador numérico se
+     retiró el 05/10/2026 a petición del cliente).
+
+   Dónde NO se aplica (nada de esto existe entonces y todo queda como estaba):
+   por debajo de 1025px, con «reducir movimiento» activo, sin JavaScript —la
+   clase .hf-work-h la pone script.js— o en un navegador sin overflow: clip
+   (@supports de abajo: sin él, el overflow-x de html/body/main sería un
+   contenedor de scroll y el sticky no pegaría).
+
+   El hover de las filas se conserva tal cual: el degradado lila, el fotograma
+   con sus bandas inclinadas (::after) y el desplazamiento de la fila. Solo se
+   neutraliza el crecimiento vertical del padding, que en la lista servía para
+   abrir la caja y aquí desbordaría el panel. (05/10/2026) */
+.work-view { display: block; }
+.work-track { display: block; }
+.work-rail { display: none; }
+.work-branches { display: none; }
+
+@media (min-width: 1025px) {
+    @supports (overflow-x: clip) {
+        .work.hf-work-h {
+            padding-bottom: 0;
+            height: calc(100svh + var(--work-run, 0px));
+        }
+        .work.hf-work-h .work-view {
+            position: sticky; top: 0;
+            height: 100svh;
+            display: flex; flex-direction: column;
+            padding-top: var(--header-h);
+        }
+        /* El título de sección sigue presidiendo la pantalla mientras pasan los
+           proyectos: solo se recorta su aire vertical para dejar sitio al carril. */
+        .work.hf-work-h .section-head {
+            flex: 0 0 auto;
+            padding: 0 var(--pad) clamp(0.9rem, 1.8vw, 1.5rem);
+        }
+        .work.hf-work-h .work-list {
+            position: relative;
+            flex: 1 1 auto; min-height: 0;
+            overflow: hidden;
+            overflow: clip;   /* sin contenedor de scroll: el teclado no puede desplazarlo */
+            /* Las cajas se cierran también por abajo: la misma línea gris que las
+               recorre por arriba (el border-top del listado), a lo ancho del
+               carril (05/10/2026). */
+            border-bottom: 1px solid var(--line);
+        }
+        .work.hf-work-h .work-track {
+            display: flex;
+            height: 100%;
+            width: max-content;
+            will-change: transform;
+            transform: translate3d(0, 0, 0);
+        }
+        .work.hf-work-h .work-row {
+            /* Panel de proyecto: número arriba a la izquierda, titular abajo a la
+               izquierda y flecha abajo a la derecha. El borde izquierdo separa
+               un panel del siguiente.
+               Cajas más pequeñas (05/10/2026, a petición del cliente): 56vw →
+               40vw, así los proyectos respiran y se ve más del siguiente. */
+            --work-panel-top: clamp(1.25rem, 2.2vw, 2.2rem);
+            --work-panel-bottom: clamp(2.8rem, 4.4vw, 4rem);
+            flex: 0 0 auto;
+            width: clamp(340px, 40vw, 780px);
+            height: 100%;
+            grid-template-columns: auto 1fr auto;
+            grid-template-rows: auto 1fr auto;
+            align-items: end;
+            padding: var(--work-panel-top) var(--pad) var(--work-panel-bottom);
+            border-bottom: 0;
+            border-left: 1px solid var(--line);
+        }
+        /* La última caja se cierra también por la derecha (05/10/2026): al final
+           del recorrido RYUU queda centrada y, sin esta línea, la franja vacía de
+           su derecha —encajada entre las líneas de arriba y abajo del carril— se
+           leía como parte de su caja, así que parecía más ancha que las demás.
+           Todas las cajas comparten el mismo ancho (la regla de arriba): lo que
+           cambia es que ahora las diez quedan entre dos líneas verticales. */
+        .work.hf-work-h .work-row:last-child { border-right: 1px solid var(--line); }
+        /* Número y titular, al tamaño de la lista vertical: son los mismos
+           elementos, así que aquí solo se coloca el número (arriba a la
+           izquierda) y el titular (abajo), sin tocarles el cuerpo de letra.
+           Antes el número era un numeral gigante y el titular iba un paso más
+           grande; el cliente pidió devolverlos al tamaño de la versión vertical
+           (05/10/2026). */
+        .work.hf-work-h .work-num {
+            grid-area: 1 / 1 / 2 / 2;
+            align-self: start; justify-self: start;
+        }
+        .work.hf-work-h .work-title {
+            grid-area: 3 / 1 / 4 / 3;
+            align-self: end;
+            max-width: 22ch;
+        }
+        .work.hf-work-h .work-go {
+            grid-area: 3 / 3 / 4 / 4;
+            align-self: end; justify-self: end;
+        }
+        /* El fotograma cubre toda la caja (05/10/2026, a petición del cliente) y
+           lleva su propia capa de fusión: un velo negro que mantiene legibles el
+           número y el titular y un lavado lila que lo tiñe desde la izquierda,
+           los dos desvaneciéndose hacia la derecha, donde la foto se ve entera.
+           Antes la foto ocupaba solo la mitad derecha y el fundido lo hacía la
+           máscara lateral; ahora el fundido lo hace esta capa y la máscara se
+           queda solo con las bandas inclinadas del hover. */
+        .work.hf-work-h .work-row::after {
+            width: 100%;
+            background-image:
+                linear-gradient(to right,
+                    rgba(5, 5, 5, 0.94) 0%,
+                    rgba(5, 5, 5, 0.72) 34%,
+                    rgba(5, 5, 5, 0.34) 62%,
+                    rgba(5, 5, 5, 0) 100%),
+                linear-gradient(to right,
+                    rgba(160, 100, 255, 0.22) 0%,
+                    rgba(160, 100, 255, 0.10) 40%,
+                    rgba(160, 100, 255, 0) 74%),
+                var(--img, none);
+            -webkit-mask-image: none;
+                    mask-image: none;
+        }
+        /* Con máscaras compuestas se conserva el descubierto en bandas del hover;
+           ya no hay fundido lateral que componer, así que basta con una máscara. */
+        @supports (mask-composite: intersect) {
+            .work.hf-work-h .work-row::after {
+                -webkit-mask-image:
+                    repeating-linear-gradient(102deg, #000 0 var(--work-stripe), transparent var(--work-stripe) 32px);
+                mask-image:
+                    repeating-linear-gradient(102deg, #000 0 var(--work-stripe), transparent var(--work-stripe) 32px);
+            }
+        }
+        /* El panel no crece en vertical al pasar el cursor (la lista sí lo hacía
+           para abrir la caja): el desplazamiento lateral se mantiene y la foto,
+           el degradado y las bandas del hover siguen intactos. */
+        .work.hf-work-h .work-row:hover,
+        .work.hf-work-h .work-row:focus-visible {
+            padding-block: var(--work-panel-top) var(--work-panel-bottom);
+            padding-left: calc(var(--pad) + 1.4rem);
+            transition-delay: 0s, 0s, 0s;
+        }
+        /* Salida al clic sin clon (05/10/2026): en el carril no se sustituye el
+           contenido de la caja por una copia —eso apagaba de golpe el número, el
+           titular y el lavado lila—, así que la salida la cuenta la propia caja
+           empujando el fotograma un 5% hacia dentro. El estado de partida es el
+           del hover (opacidad 1, escala 1) y la curva y la duración son las del
+           fundido de la foto, así que el movimiento arranca sin salto. Se fija la
+           opacidad para que el fotograma no se apague si el cursor sale en esos
+           440 ms: la caja se queda quieta y entera hasta que entra la ficha. */
+        .work.hf-work-h .work-row.is-departing::after {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+        .work.hf-work-h .work-rail {
+            position: absolute;
+            left: var(--pad); right: var(--pad);
+            bottom: clamp(0.8rem, 1.4vw, 1.3rem);
+            display: flex; align-items: center;
+            pointer-events: none; z-index: 2;
+        }
+        .work.hf-work-h .work-rail-ticks { display: flex; gap: clamp(4px, 0.4vw, 7px); }
+        .work.hf-work-h .work-rail-tick {
+            display: block;
+            width: clamp(12px, 1.4vw, 22px); height: 2px;
+            background: rgba(255, 255, 255, 0.16);
+            transition: background 0.35s, transform 0.35s var(--ease-out);
+        }
+        .work.hf-work-h .work-rail-tick.is-on {
+            background: var(--lime);
+            transform: scaleY(2);
+        }
+        /* Ramas geométricas del final del carril (05/10/2026; recuperadas solo
+           en escritorio el 15/10/2026 — esta regla ya vive bajo
+           `@media (min-width: 1025px)` y fuera de ella `.work-branches` es
+           `display: none`, así que en móvil/tablet no se ven): cuando la sección
+           se suelta —justo cuando el scroll empieza a bajar hacia About—, de las
+           líneas de cierre del carril (la de abajo y la vertical derecha de la
+           última caja, tras RYUU) bajan unas ramas geométricas que se van
+           formando CON EL SCROLL: al bajar se dibujan y al subir se recogen, en el
+           mismo orden y al revés. Parado el scroll, se quedan como estén.
+           Aquí solo se les da el trazo; la geometría y el dibujo los lleva
+           script.js con semilla fija (las mismas ramas en cada carga).
+           El trazo es el gris de las líneas (--line) y de un grosor que NO
+           escala con el lienzo pero sí con el scroll: script.js escribe en
+           el svg la variable --branch-w (de 1 al soltarse el carril a 3px
+           cuando el dibujo se completa) y los tramos la toman de ahí, así
+           que las ramas se van engrosando conforme se baja, hasta 3px, y se
+           afinan al recoger; el color se mantiene igual. Solo se dibuja el
+           trazo (nada de opacidad ni escala del dibujo).
+           Como el bloque cuelga del final de la sección (top: 100%) y la sección
+           de About se pinta después, las ramas quedan SIEMPRE por detrás del
+           texto.
+           El alto lo mide script.js hasta que empieza a verse DNAi (el alto
+           de su titular, pasado el logo de About) y lo escribe en
+           --work-branches-h; sin esa medida vale el clamp de reserva. */
+        .work.hf-work-h .work-branches {
+            display: block;
+            position: absolute; top: 100%; left: 0;
+            width: 100%;
+            height: var(--work-branches-h, clamp(420px, 62vh, 760px));
+            pointer-events: none; z-index: 0;
+        }
+        .work.hf-work-h .work-branches svg { display: block; width: 100%; height: 100%; }
+        .work.hf-work-h .work-branches path {
+            fill: none;
+            stroke: var(--line);
+            stroke-width: var(--branch-w, 1);
+            vector-effect: non-scaling-stroke;
+            stroke-dasharray: var(--len, 2000);
+            stroke-dashoffset: var(--len, 2000);   /* el scroll lo baja hasta 0 */
+        }
+    }
+}
+
+/* ── STRIP MARQUEE ───────────────────────────────────────── */
+.strip-marquee {
+    overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: clamp(1.2rem, 3vw, 2rem) 0;
+    background: var(--bg-soft);
+}
+.strip-marquee .marquee-track {
+    font-family: var(--font-display); font-weight: 800;
+    font-size: clamp(2.2rem, 6.5vw, 5.5rem);
+    letter-spacing: 0; text-transform: uppercase;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(239, 238, 233, 0.35);
+    animation-duration: 36s;
+}
+.strip-marquee .marquee-track span { padding-right: 0.2em; }
+
+/* ── SERVICES ────────────────────────────────────────────── */
+.services { background: var(--bg-soft); padding-bottom: clamp(5rem, 12vw, 9rem); }
+.service-list { border-top: 1px solid var(--line); }
+.service-row {
+    /* Dos columnas: la del número (que ahora lleva el +) y la del texto. La de
+       la derecha desaparece con el + que la ocupaba. */
+    display: grid; grid-template-columns: 6rem 1fr;
+    align-items: center; gap: 1.5rem;
+    padding: clamp(1.5rem, 3vw, 2.2rem) var(--pad);
+    border-bottom: 1px solid var(--line);
+    transition: background 0.6s var(--ease-out);
+    cursor: default;
+}
+.service-row:hover { background: rgba(160, 100, 255, 0.06); }
+.service-body h3 {
+    font-family: var(--font-body);      /* Space Grotesk */
+    font-weight: 600;                   /* 700 → 600 (25/09/2026) */
+    font-size: clamp(1.3rem, 2.6vw, 2rem);  /* intacto */
+    line-height: 1.15;                  /* intacto */
+    transform: translateX(0);
+    transition: transform 0.7s var(--ease-out), color 0.5s var(--ease-out);
+}
+.service-row:hover .service-body h3 { transform: translateX(0.8rem); color: var(--violet); }
+.service-body p {
+    color: var(--muted); max-width: 60ch; font-weight: 300;
+    max-height: 0; opacity: 0; overflow: hidden;
+    transition: max-height 0.7s var(--ease-out), opacity 0.5s var(--ease-out), margin 0.7s var(--ease-out);
+    margin-top: 0;
+}
+.service-row:hover .service-body p { max-height: 8rem; opacity: 1; margin-top: 0.6rem; }
+.service-plus {
+    /* Era el + de la derecha; ahora abre cada apartado, en el sitio del número
+       que se fue. Mismos tipo, tamaño y color: al pasar por encima se vuelve
+       lima y gira sin parar (ver más abajo). */
+    font-family: var(--font-mono); font-size: 1.4rem; color: var(--muted);
+    /* La cruz tiene que girar sobre sí misma. Como ítem de rejilla, por defecto
+       se estiraba a todo el ancho de su columna (6rem) y el giro se hacía
+       alrededor del centro de la columna: la cruz orbitaba en vez de rotar
+       sobre su eje. Con justify-self: start la caja se ajusta al glifo y el
+       centro de la caja es el centro de la cruz. (23/11/2026) */
+    justify-self: start;
+    width: max-content;
+    display: inline-block;
+    transform-origin: 50% 50%;
+    transition: color 0.5s var(--ease-out);
+    transform: rotate(0deg);
+}
+/* Rollover: la cruz se queda en su sitio (135°: el + ya es una ×) y sigue
+   girando sobre su propio eje, sin desplazarse, mientras el ratón siga sobre
+   el apartado. El keyframe recorre 135° → 495° (135° + 360°), así que engancha
+   con el ángulo en el que se queda y en cada vuelta pasa por la misma postura:
+   no hay salto ni al empezar ni al repetir. Al salir del rollover desaparece la
+   animación y el + vuelve a 0° con suavidad. (23/11/2026) */
+.service-row:hover .service-plus {
+    color: var(--lime);
+    animation: servicePlusSpin 1.6s linear infinite;
+}
+@keyframes servicePlusSpin {
+    from { transform: rotate(135deg); }
+    to   { transform: rotate(495deg); }
+}
+/* Con reducir movimiento la cruceta solo se tiñe de lima: quieta en 135°,
+   como antes, sin giro continuo. */
+@media (prefers-reduced-motion: reduce) {
+    .service-row:hover .service-plus { animation: none; transform: rotate(135deg); }
+}
+
+@media (max-width: 900px) {
+    .service-row { grid-template-columns: 3.5rem 1fr; }
+    .service-body p { max-height: 8rem; opacity: 1; margin-top: 0.6rem; }
+}
+
+/* ── CLB / CINEMATIC LOOK BUILDER ───────────────────────── */
+.clb {
+    min-height: 100svh;
+    padding-bottom: clamp(5rem, 12vw, 9rem);
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    /* Cuerpo del texto de intro (el carrusel de escritorio comparte su ancho:
+       ver --clb-copy-w en el media query de escritorio). */
+    --clb-copy-fs: clamp(1.15rem, 1.7vw, 1.5rem);
+}
+.clb-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(22rem, 0.85fr);
+    grid-template-areas: "intro side" "showcase side";
+    align-items: start; gap: clamp(1.25rem, 2.5vw, 2.75rem);
+    padding: 0 var(--pad);
+}
+.clb-intro { grid-area: intro; max-width: 52ch; }
+.clb-intro strong { font-weight: 500; }
+.clb-showcase { grid-area: showcase; }
+.clb-side { grid-area: side; display: flex; flex-direction: column; }
+.clb-cta { align-self: flex-start; margin-top: clamp(1.5rem, 3vw, 2.5rem); }
+.clb-intro > p {
+    color: rgba(239, 238, 233, 0.78); font-weight: 300;
+    font-size: var(--clb-copy-fs); line-height: 1.55;
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+.clb-cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 1.2rem;
+    padding: 1.05rem 2rem; border-radius: 100px;
+    background: var(--lime); color: #0a0a0a;
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.75rem; letter-spacing: 0.25em; text-transform: uppercase;
+    transition: background 0.4s, color 0.4s, box-shadow 0.4s;
+}
+.clb-cta:hover {
+    background: var(--violet); color: var(--fg);
+    box-shadow: 0 0 32px rgba(160, 100, 255, 0.38);
+}
+.clb-cta span {
+    font-size: 1.3rem; line-height: 0.8;
+    transition: transform 0.4s var(--ease-out);
+}
+.clb-cta:hover span { transform: translate(4px, -4px); }
+/* One frame every 3s: 2.3s at rest, then a 0.7s eased horizontal slide.
+   The fifth frame repeats the first so the 12s loop has no visible jump. */
+.clb-showcase {
+    position: relative; align-self: center; min-width: 0;
+    /* Cuadro del carrusel 20px más estrecho que su columna (el alto baja en proporción). */
+    width: calc(100% - 20px);
+    /* Totalmente frontal: sin perspectiva ni giro en ningún eje. */
+    transform: none;
+    /* Contexto de tamaño: 1cqw = 1% del ancho del carrusel. La flecha del arco
+       (--clb-bow) se mide aquí y no en % del alto de cada caja, así la curva del
+       marco y la de su reflejo son la misma curva. */
+    container-type: inline-size;
+}
+.clb-gallery-frame, .clb-gallery-reflection {
+    /* Una sola medida para las dos curvas: la flecha del arco del marco, el 3% de
+       su alto (alto = ancho / 1.85) = 3cqw / 1.85. Se mide en cqw —una fracción
+       del ancho del carrusel, la misma para las dos cajas— y no en % del alto de
+       cada una: midiéndola en %, la tira del reflejo, ~12 veces más baja que el
+       marco, dibujaba un arco ~12 veces más plano y parecía recta. Cada caja
+       dibuja luego su propia curva (--clb-curve) con esa flecha. */
+    --clb-bow: calc(3cqw / 1.85);
+    clip-path: var(--clb-curve);
+}
+.clb-gallery-frame {
+    position: relative; overflow: hidden;
+    width: 100%; aspect-ratio: 1.85;
+    border: 1px solid #111114;
+    background: #09090b;
+    /* Los dos bordes horizontales combados hacia dentro con la flecha --clb-bow:
+       0.36, 0.64, 0.84, 0.96 y 1 son la parábola 4x(1-x) en cada 10% del ancho.
+       Los lados siguen rectos y a todo el ancho; los puntos cerrados mantienen el
+       arco suave. */
+    --clb-curve: polygon(
+        0 0, 10% calc(var(--clb-bow) * 0.36), 20% calc(var(--clb-bow) * 0.64),
+        30% calc(var(--clb-bow) * 0.84), 40% calc(var(--clb-bow) * 0.96),
+        50% var(--clb-bow),
+        60% calc(var(--clb-bow) * 0.96), 70% calc(var(--clb-bow) * 0.84),
+        80% calc(var(--clb-bow) * 0.64), 90% calc(var(--clb-bow) * 0.36), 100% 0,
+        100% 100%, 90% calc(100% - var(--clb-bow) * 0.36),
+        80% calc(100% - var(--clb-bow) * 0.64), 70% calc(100% - var(--clb-bow) * 0.84),
+        60% calc(100% - var(--clb-bow) * 0.96), 50% calc(100% - var(--clb-bow)),
+        40% calc(100% - var(--clb-bow) * 0.96), 30% calc(100% - var(--clb-bow) * 0.84),
+        20% calc(100% - var(--clb-bow) * 0.64), 10% calc(100% - var(--clb-bow) * 0.36),
+        0 100%
+    );
+}
+.clb-gallery-track {
+    position: absolute; top: 0; left: 0;
+    display: flex; width: 500%; height: 100%;
+    animation: clbSlide 12s ease-in-out infinite;
+}
+.clb-gallery-track img, .clb-reflection-track img {
+    flex: 0 0 20%; width: 20%; height: 100%;
+    max-width: none; object-fit: cover;
+}
+/* A short, faint strip of each frame fades quickly into the background. Cuelga de
+   la curva del marco: su borde superior copia el borde inferior de la caja, a la
+   misma distancia en todo el ancho (no es su imagen especular, que abría un hueco
+   en forma de lente bajo el centro). */
+.clb-gallery-reflection {
+    position: relative; overflow: hidden;
+    width: 100%;
+    /* Alto: el grosor de la tira (23:1 sobre el ancho, con topes de 1.1rem a
+       2rem, el rango que tenía antes) más la flecha del arco, que es lo que la
+       caja tiene que subir para que su borde superior alcance el vértice de la
+       curva del marco, en el centro. */
+    height: calc(clamp(1.1rem, 100cqw / 23, 2rem) + var(--clb-bow));
+    /* Sube esa misma flecha: así el hueco entre la curva del marco y el borde
+       superior de la tira es el margin-top de siempre (0.35rem) en todo el ancho.
+       La caja sí solapa el marco, pero el recorte de abajo se come esa parte. */
+    margin-top: calc(0.35rem - var(--clb-bow));
+    transform: scaleY(-1); opacity: 0.16;
+    /* Opaco hasta la flecha del arco —justo lo que el recorte se come en las
+       esquinas— para que la tira brille igual en toda la curva, y a partir de ahí
+       el mismo fundido de antes. */
+    -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0, rgba(0, 0, 0, 0.85) var(--clb-bow), transparent 85%);
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0, rgba(0, 0, 0, 0.85) var(--clb-bow), transparent 85%);
+    pointer-events: none;
+    /* Ojo: la caja está volteada (scaleY(-1)), así que el polígono se lee al
+       revés. Su borde inferior —el que va de 0 a 100% en x con la y al fondo— es
+       el SUPERIOR visible de la tira, y copia la misma parábola que el marco
+       invertida (1 - 4x(1-x): 0.64, 0.36, 0.16, 0.04 y 0): toca el techo de la
+       caja en el centro y baja hasta la flecha en las esquinas, igual que el
+       borde inferior del marco sube hasta su vértice. El borde superior (y = 0) es
+       el inferior de la tira, recto, y cae donde el degradado ya es transparente. */
+    --clb-curve: polygon(
+        0 calc(100% - var(--clb-bow)), 10% calc(100% - var(--clb-bow) * 0.64),
+        20% calc(100% - var(--clb-bow) * 0.36), 30% calc(100% - var(--clb-bow) * 0.16),
+        40% calc(100% - var(--clb-bow) * 0.04), 50% 100%,
+        60% calc(100% - var(--clb-bow) * 0.04), 70% calc(100% - var(--clb-bow) * 0.16),
+        80% calc(100% - var(--clb-bow) * 0.36), 90% calc(100% - var(--clb-bow) * 0.64),
+        100% calc(100% - var(--clb-bow)),
+        100% 0, 0 0
+    );
+}
+/* Respaldo sin consultas de contenedor (navegadores anteriores a 2023): no hay
+   cqw, así que la tira vuelve a su alto fijo y el arco se mide en % del alto de
+   cada caja —el dibujo anterior, con la tira recta— en vez de quedarse sin alto
+   ni recorte. */
+@supports not (container-type: inline-size) {
+    .clb-gallery-frame, .clb-gallery-reflection { --clb-bow: 3%; }
+    .clb-gallery-reflection {
+        height: clamp(1.1rem, 2.8vw, 2rem);
+        margin-top: 0.35rem;
+        -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 85%);
+                mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 85%);
+    }
+}
+.clb-reflection-track {
+    position: absolute; bottom: 0; left: 0;
+    display: flex; width: 500%; aspect-ratio: 9.25;
+    animation: clbSlide 12s ease-in-out infinite;
+}
+.clb-showcase:hover .clb-gallery-track,
+.clb-showcase:hover .clb-reflection-track { animation-play-state: paused; }
+@keyframes clbSlide {
+    0%, 19.1667% { transform: translateX(0); }
+    25%, 44.1667% { transform: translateX(-20%); }
+    50%, 69.1667% { transform: translateX(-40%); }
+    75%, 94.1667% { transform: translateX(-60%); }
+    100% { transform: translateX(-80%); }
+}
+.clb-kicker { margin-bottom: 1rem; }
+.clb-feature-list { border-top: 1px solid var(--line); }
+.clb-feature {
+    padding: 1.4rem 0;
+    border-bottom: 1px solid var(--line);
+}
+.clb-feature h3 {
+    margin-bottom: 0.55rem;
+    font-family: var(--font-body); font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+    font-weight: 600; line-height: 1.2;
+}
+.clb-feature p {
+    margin-left: clamp(0.75rem, 1.5vw, 1.25rem);
+    max-width: 60ch; color: var(--muted);
+    /* Mismo tamaño que .about-copy (hereda el font-size del body). */
+    font-size: inherit; font-weight: 300; line-height: 1.7;
+}
+.clb-feature strong { color: var(--fg); font-weight: 600; }
+/* Escritorio: galería ancha a la izquierda; capacidades y CTA juntos a la derecha. */
+@media (min-width: 1181px) {
+    .clb {
+        padding-bottom: clamp(3rem, 6vw, 6rem);
+        /* Ancho del bloque de texto de la izquierda (31em ≈ 3 líneas del
+           párrafo). Es la referencia del carrusel: ambos forman una pieza. */
+        --clb-copy-w: calc(31 * var(--clb-copy-fs));
+    }
+    .clb-grid {
+        column-gap: clamp(2.5rem, 6vw, 6.5rem);
+        row-gap: clamp(1rem, 2vw, 1.75rem);
+    }
+    .clb-intro > p { margin-bottom: 0; }
+    /* Solo web/escritorio: el carrusel se ancla al bloque de texto, no a su
+       columna. Comparte su ancho (--clb-copy-w) y, con él, su alto (marco
+       1.85): queda justo debajo del párrafo, con su mismo borde derecho, y su
+       tamaño se mantiene equilibrado con la columna de capacidades a cualquier
+       resolución. Con `100% - 250px` medía 373x202 px a 1181 px y 1728x934 px
+       a 3440 px. */
+    .clb-showcase {
+        width: 100%; max-width: var(--clb-copy-w);
+        justify-self: start;
+    }
+    /* El reflejo (sombra) también escala en proporción: su alto es el 23:1 del
+       ancho más la flecha del arco (lo que sube por el margin-top), sin los topes
+       de grosor de móvil/tablet, para que el margen negativo de abajo —que lo
+       compensa entero— siga siendo exacto: (0.35rem - flecha) + (ancho/23 +
+       flecha) - (ancho/23 + 0.35rem) = 0. */
+    .clb-gallery-reflection { height: calc(100cqw / 23 + var(--clb-bow)); }
+    /* El borde inferior del carrusel coincide con el del botón TEST NOW:
+       ambos se alinean al final de la fila; el reflejo queda por debajo. */
+    .clb-showcase { align-self: end; }
+    /* Ancla por arriba (solo escritorio): el bloque "Key Capabilities" arranca
+       a la misma altura que el texto de la izquierda. La columna se estira toda
+       la fila para que el CTA siga pegado abajo, junto al carrusel. */
+    .clb-side { align-self: stretch; }
+    .clb-capabilities { margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
+    .clb-cta { margin-top: auto; }
+    /* Margen negativo = alto del reflejo (ancho/23; el % de margin se calcula sobre
+       el ancho) + su margin-top, para que no cuente en la alineación. */
+    .clb-gallery-reflection { margin-bottom: calc(-100% / 23 - 0.35rem); }
+    /* Texto de intro justificado, siempre en 3 líneas con su tamaño original.
+       El texto mide ~85em en una sola línea (Space Grotesk 300) y necesita
+       ≥30em por línea para caber en 3; con 31em hay margen. El ancho
+       (--clb-copy-w) se calcula sobre el tamaño de letra, así que acompaña a
+       este y lo comparte el carrusel, que queda justo debajo. */
+    .clb-intro { max-width: none; }
+    .clb-intro > p { width: var(--clb-copy-w); max-width: 100%; text-align: justify; }
+}
+@media (max-width: 1180px) {
+    .clb-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 2rem clamp(2rem, 4vw, 3.5rem);
+    }
+    .clb-showcase { width: calc(100% - 20px); }
+}
+@media (max-width: 700px) {
+    .clb-grid {
+        grid-template-columns: minmax(0, 1fr);
+        /* On mobile the CTA remains below the complete capabilities block. */
+        grid-template-areas: "intro" "showcase" "side";
+        gap: 2.5rem;
+    }
+    .clb-intro { max-width: 60ch; }
+    /* Móvil: tamaño original (sin la reducción de 20px). */
+    .clb-showcase { width: 100%; max-width: 580px; }
+    .clb-cta { margin-top: 2rem; }
+}
+/* Ancla del menú superior (solo escritorio, ≥ 1025px: el rango en el que existe
+   .main-nav; por debajo lo sustituye el burger y no cambia nada). Al pulsar CLB
+   —o abrir la URL con #clb— la sección completa queda anclada 18px más arriba:
+   su borde superior se detiene 18px por encima de la ventana y todo el contenido
+   (título, párrafo, carrusel, capacidades y TEST NOW) se ve 18px más alto. Un
+   scroll-margin-top negativo adelanta el destino del ancla esos 18px: lo lee
+   smooth-scroll.js (getComputedStyle(el).scrollMarginTop) y el salto nativo, sin
+   inercia, lo respeta igual. El contenido no se mueve: solo cambia dónde se
+   detiene el ancla. El min-height crece los mismos 18px para que, con el ancla
+   abierta, la sección siga llenando la ventana y Contact no asome por abajo. */
+@media (min-width: 1025px) {
+    .clb { scroll-margin-top: -18px; min-height: calc(100svh + 18px); }
+}
+
+/* ── ABOUT ───────────────────────────────────────────────── */
+.about { padding: clamp(6rem, 15vw, 11rem) var(--pad); overflow: hidden; }
+.about-heading {
+    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    align-items: center;
+    margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+}
+.about-title {
+    font-family: var(--font-head); font-weight: 700; /* 800 → 700 (25/09/2026) */
+    font-size: clamp(2.6rem, 8vw, 7rem);
+    line-height: 1.02; letter-spacing: 0.04em; text-transform: uppercase;
+    width: 100%; max-width: 100%; min-width: 0;
+    margin-bottom: 0;
+}
+.about-emblem-wrap {
+    position: relative; display: block; width: auto;
+    height: clamp(14rem, 32vw, 30rem); aspect-ratio: 720 / 1977;
+    justify-self: center; translate: calc(25% - 80px - clamp(2rem, 7vw, 7rem) + 50px) 0;
+    overflow: visible;
+}
+/* Logo de About SIN plancha y SIN animación (15/10/2026): la plancha negra
+   (.about-emblem-wipe) queda desactivada y el anagrama permanece fijo en su
+   posición final —visible desde el primer momento—, sin deslizarse al
+   entrar, sin brillo (::after), sin reflejo en movimiento y sin volver a
+   taparse al seguir bajando (script.js ya no añade .is-covered). Las reglas
+   de estado (.in / .is-covered) se conservan, pero fijadas a ese mismo
+   estado final, por si hubiera que reactivar el movimiento. */
+.about-emblem {
+    position: absolute; top: 0; left: 0; z-index: 1;
+    width: auto; max-width: none; height: 100%; object-fit: contain;
+    transform: translateX(0);
+    filter: none;
+    transition: none;
+}
+.about-title.reveal-lines.in + .about-emblem-wrap .about-emblem {
+    transform: translateX(0); filter: none;
+    transition: none;
+}
+.about-title.reveal-lines.in + .about-emblem-wrap.is-covered .about-emblem {
+    transform: translateX(0); filter: none;
+    transition: none;
+}
+.about-emblem-wrap::after {
+    /* Brillo del logo desactivado con su animación: nunca se pinta. */
+    display: none;
+    content: ""; position: absolute; top: 0; left: 0; z-index: 2;
+    width: 50%; height: 100%; pointer-events: none; opacity: 0;
+    background: linear-gradient(112deg, transparent 39%, rgba(255, 255, 255, 0.22) 49%, rgba(255, 255, 255, 0.06) 53%, transparent 63%);
+    background-size: 250% 100%; background-position: 100% 0;
+    -webkit-mask: url("assets/images/anagrama-trans-aligned.png") center / 100% 100% no-repeat;
+    mask: url("assets/images/anagrama-trans-aligned.png") center / 100% 100% no-repeat;
+}
+.about-title.reveal-lines.in + .about-emblem-wrap:not(.is-covered)::after {
+    animation: none;
+}
+/* Plancha negra del logo DESACTIVADA (15/10/2026): el elemento sigue en el
+   HTML por si se reactiva, pero ya no se pinta nada sobre el anagrama. */
+.about-emblem-wipe { display: none; }
+.about-emblem-reflection {
+    position: absolute; top: calc(100% + 0.1rem); left: 0;
+    width: 50%; height: clamp(1rem, 2.5vw, 1.15rem); overflow: hidden;
+    /* Reflejo fijo, en su estado final: ya no acompaña a ninguna animación. */
+    opacity: 0.16; transform: scaleY(-1); transform-origin: center;
+    translate: 0 0;
+    transition: none;
+    -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 85%);
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 85%);
+    pointer-events: none;
+}
+.about-emblem-reflection img {
+    position: absolute; left: 0; bottom: 0;
+    width: 100%; height: auto; max-width: none;
+    filter: none;
+    transition: none;
+}
+.about-title.reveal-lines.in + .about-emblem-wrap:not(.is-covered) .about-emblem-reflection {
+    opacity: 0.16; translate: 0 0; transition: none;
+}
+.about-title.reveal-lines.in + .about-emblem-wrap:not(.is-covered) .about-emblem-reflection img {
+    filter: none; transition: none;
+}
+.about-title.reveal-lines.in + .about-emblem-wrap.is-covered .about-emblem-reflection {
+    translate: 0 0; transition: none;
+    opacity: 0.16; animation: none;
+}
+.about-title.reveal-lines.in + .about-emblem-wrap.is-covered .about-emblem-reflection img {
+    filter: none; transition: none;
+}
+/* Keyframes de la antigua animación del logo: conservados, sin uso. */
+@keyframes about-emblem-reflection-hide { to { opacity: 0; } }
+@keyframes about-emblem-sheen {
+    0% { opacity: 0; background-position: 100% 0; }
+    18% { opacity: 0.25; }
+    72% { opacity: 0.12; background-position: 0 0; }
+    100% { opacity: 0; background-position: 0 0; }
+}
+.about-grid { display: block; }
+.stats {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 4vw, 3.5rem);
+}
+.about-copy {
+    color: rgba(239, 238, 233, 0.72); font-weight: 300; max-width: 52ch;
+    margin: 0 0 clamp(2.5rem, 6vw, 4.5rem);
+}
+.about-copy strong { font-weight: 500; }
+.stat { min-width: 0; }
+.stat-num {
+    display: block;
+    /* same face as the "HUMAN INTUITION × MACHINE SYNTHESIS" title (now 700) */
+    font-family: var(--font-head); font-weight: 700;
+    font-size: clamp(2.6rem, 5vw, 4rem); line-height: 1.02;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--fg); font-variant-numeric: tabular-nums;
+}
+.stat-num .accent, .stat-label { color: var(--muted); }
+.stat-label {
+    font-family: var(--font-mono); font-size: 0.68rem;
+    letter-spacing: 0.28em; text-transform: uppercase;
+    display: block; margin-top: 0.5rem;
+}
+
+@media (max-width: 600px) {
+    /* En móvil, el anagrama se sitúa debajo del texto descriptivo
+       (.about-copy) y centrado horizontalmente, ya sin plancha ni animación:
+       fijo y visible en su posición final. Como el emblema visible ocupa la
+       mitad izquierda (50%) de .about-emblem-wrap, desplazar el contenedor
+       un +25% de su propio ancho lo centra exactamente en la pantalla. */
+    .about {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .about-heading,
+    .about-grid {
+        display: contents;
+    }
+    .about > .kicker { order: 1; }
+    .about-title {
+        order: 2;
+        padding-right: 0;
+        margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+    }
+    .about-copy {
+        order: 3;
+    }
+    .about-emblem-wrap {
+        order: 4;
+        justify-self: center;
+        height: clamp(6.5rem, 22vw, 9rem);
+        margin: 0 0 clamp(2.5rem, 6vw, 4.5rem);
+        translate: 25% 0;
+    }
+    .about-title.reveal-lines.in + .about-emblem-wrap:not(.in) .about-emblem {
+        transform: translateX(0);
+        filter: none;
+        transition: none;
+    }
+    .about-title.reveal-lines.in + .about-emblem-wrap:not(.in)::after {
+        animation: none;
+    }
+    .about-title.reveal-lines.in + .about-emblem-wrap:not(.in) .about-emblem-reflection {
+        opacity: 0.16;
+        translate: 0 0;
+        transition: none;
+    }
+    .about-title.reveal-lines.in + .about-emblem-wrap:not(.in) .about-emblem-reflection img {
+        filter: none;
+        transition: none;
+    }
+    .stats {
+        order: 5;
+    }
+    .stat-num { font-size: clamp(2rem, 8vw, 3rem); }
+    .stat-label { font-size: 0.58rem; letter-spacing: 0.12em; }
+}
+
+@media (min-width: 861px) {
+    /* Web/escritorio únicamente: sube todo el bloque About 30px en total. */
+    .about { padding-top: calc(clamp(6rem, 15vw, 11rem) - 30px); }
+    /* Acerca 25px el texto descriptivo al titular en escritorio. */
+    .about-heading { margin-bottom: calc(clamp(2.5rem, 6vw, 4.5rem) - 25px); }
+    /* También acerca 10px las estadísticas al texto descriptivo. */
+    .about-copy { margin-bottom: calc(clamp(2.5rem, 6vw, 4.5rem) - 10px); }
+}
+
+@media (min-width: 1025px) {
+    /* Solo en escritorio: copia del logo SIN reflejar (15/10/2026). En vez de
+       la repetición reflejada que vive bajo el anagrama (scaleY(-1), recortada),
+       aquí la copia va derecha —sin voltear— y en LA MISMA POSICIÓN que el
+       logo, 5px más abajo (top: 5px), detrás (z-index: 0 frente
+       al 1 del .about-emblem), con la opacidad tenue de siempre (0.16) y una
+       máscara desvanecida en la parte superior y cuyo apagado comienza justo
+       por abajo: la copia nace transparente arriba, aparece progresivamente
+       hasta el 25% de su alto, se mantiene íntegra hasta el 85% y solo se
+       apaga en el tramo final, hasta hacerse transparente en su borde
+       inferior (100%), para leerse como un reflejo sin estar volteada.
+       Sigue fija, sin animación.
+       Por debajo de 1025px no se toca nada: móvil y tablet conservan el
+       reflejo reflejado de la regla base. */
+    .about-emblem-reflection {
+        top: 5px; left: 0; z-index: 0;
+        width: 50%; height: 100%;
+        overflow: visible;
+        transform: none;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.85) 25%, rgba(0, 0, 0, 0.85) 85%, transparent 100%);
+                mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.85) 25%, rgba(0, 0, 0, 0.85) 85%, transparent 100%);
+    }
+    .about-emblem-reflection img {
+        top: 0; bottom: auto;
+        width: 100%; height: 100%;
+    }
+    /* Solo en escritorio (18/10/2026): el anagrama de la derecha se acerca
+       90px hacia la izquierda. Se suma al desplazamiento que ya trae la regla
+       base de .about-emblem-wrap —que es el que lo separa del titular—, así
+       que por debajo de 1025px (móvil y tablet) el anagrama se queda donde
+       estaba. El reflejo vive dentro del mismo contenedor, de modo que se
+       desplaza con él y sigue alineado bajo el logo. */
+    .about-emblem-wrap {
+        translate: calc(25% - 80px - clamp(2rem, 7vw, 7rem) + 50px - 90px) 0;
+    }
+}
+
+/* ── CONTACT ─────────────────────────────────────────────── */
+.contact {
+    /* Reservar el alto del footer al anclar #contact: queda visible sin
+       enseñar el botón TEST NOW de la sección anterior. */
+    min-height: calc(100svh - 8.5rem);
+    padding: clamp(4.5rem, 8vw, 7rem) var(--pad) clamp(2.5rem, 4vw, 3.5rem);
+    background:
+        radial-gradient(80% 60% at 85% 65%, rgba(160, 100, 255, 0.16), transparent 60%), /* 110% → 65% (27/09/2026) · a la altura de los iconos de social media */
+        var(--bg);
+    border-top: 1px solid var(--line);
+}
+.contact-head { margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+.contact-title {
+    font-family: var(--font-head); font-weight: 700; /* 800 → 700 (25/09/2026) */
+    font-size: clamp(3rem, 9.5vw, 8.5rem);
+    line-height: 1.0; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.contact-grid {
+    display: grid; grid-template-columns: 1.3fr 1fr;
+    gap: clamp(2.5rem, 6vw, 5rem); align-items: start;
+}
+
+.field { position: relative; margin-bottom: 2.2rem; }
+.field input, .field textarea {
+    width: 100%; background: transparent; border: 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--fg); font-family: var(--font-body);
+    font-size: 1.05rem; padding: 1.1rem 0 0.7rem;
+    resize: none;
+    transition: border-color 0.4s;
+}
+.field input:focus, .field textarea:focus { outline: none; border-color: var(--violet); }
+.field label {
+    position: absolute; left: 0; top: 1.1rem;
+    font-family: var(--font-mono); font-size: 0.78rem;
+    letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted);
+    pointer-events: none;
+    transition: transform 0.4s var(--ease-out), color 0.4s, font-size 0.4s;
+}
+.field input:focus + label,
+.field input:not(:placeholder-shown) + label,
+.field textarea:focus + label,
+.field textarea:not(:placeholder-shown) + label {
+    transform: translateY(-1.6rem); font-size: 0.62rem; color: var(--violet);
+}
+
+.send-btn {
+    display: inline-flex; align-items: center; gap: 1rem;
+    background: var(--lime); color: #0a0a0a;
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.8rem; letter-spacing: 0.25em;
+    padding: 1.15rem 2.4rem; border-radius: 100px;
+    transition: background 0.4s, color 0.4s, box-shadow 0.4s;
+}
+.send-btn:hover {
+    background: var(--violet); color: var(--fg);
+    box-shadow: 0 0 42px rgba(160, 100, 255, 0.45);
+}
+
+.contact-side { display: flex; flex-direction: column; gap: 0.4rem; padding-top: 0.4rem; }
+.contact-link {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(1.15rem, 2.2vw, 1.6rem);
+    text-transform: uppercase; letter-spacing: 0.02em;
+    padding: 0.9rem 0; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+    color: var(--muted);
+    transition: color 0.4s, padding-left 0.5s var(--ease-out), border-color 0.4s;
+}
+.contact-link:hover {
+    color: var(--fg); padding-left: 1rem; border-color: var(--violet);
+}
+/* Flechas ↗: mismo rollover que las de WORK — gris en reposo, verde lima y
+   desplazamiento diagonal hacia arriba al pasar el ratón. El borde violeta y
+   la sangría de la fila siguen viniendo de .contact-link:hover. */
+.contact-link span {
+    color: var(--muted);
+    transition: transform 0.5s var(--ease-out), color 0.4s;
+}
+.contact-link:hover span {
+    transform: translate(6px, -6px) rotate(0deg);
+    color: var(--lime);
+}
+.contact-icon { display: block; width: 1.4em; height: 1.4em; color: var(--fg); flex-shrink: 0; }
+
+/* Escritorio: START A PROJECT arranca a la misma altura visual que el kicker
+   HYPRFRAME de About. El espacio se recupera al final del bloque para que el
+   pie siga entrando en pantalla al navegar a #contact; móvil no se altera. */
+@media (min-width: 861px) {
+    .contact { padding: clamp(6rem, 15vw, 11rem) var(--pad) clamp(0.5rem, 1vh, 0.75rem); }
+    .contact .kicker { margin-bottom: clamp(0.75rem, 1.5vh, 1.25rem); }
+    .contact-head { margin-bottom: clamp(1rem, 2vh, 1.75rem); }
+    .contact-title { font-size: clamp(3rem, min(9.5vw, 10vh), 8.5rem); }
+    .contact .field { margin-bottom: clamp(0.75rem, 1.5vh, 1.25rem); }
+}
+
+@media (max-width: 860px) {
+    .contact-grid { grid-template-columns: 1fr; }
+    /* La rejilla se apila: los enlaces a social media quedan bajo el formulario;
+       el degradado lila se sitúa más arriba, a su altura (84% → 72%). */
+    .contact { background: radial-gradient(80% 60% at 85% 72%, rgba(160, 100, 255, 0.16), transparent 60%), var(--bg); }
+}
+
+/* ── FOOTER ──────────────────────────────────────────────── */
+.site-footer { padding: clamp(2rem, 4vw, 3rem) var(--pad) 1.5rem; }
+.wordmark {
+    display: block; text-align: center;
+    font-family: var(--font-head); font-weight: 800;
+    font-size: clamp(3rem, 14.5vw, 13rem);
+    line-height: 1; text-transform: uppercase; letter-spacing: 0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(239, 238, 233, 0.28);
+    transition: color 0.6s var(--ease-out), -webkit-text-stroke-color 0.6s;
+    user-select: none;
+}
+.wordmark:hover {
+    color: var(--violet);
+    -webkit-text-stroke-color: transparent;
+}
+.footer-row {
+    display: flex; justify-content: center; text-align: center; gap: 1rem; flex-wrap: wrap;
+    margin-top: 1rem; padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    /* Versión web/escritorio: 1px menos que el token base (0.65rem = 10,4px
+       → 9,4px con la raíz a 16px). El móvil conserva su propio tamaño. */
+    font-family: var(--font-mono); font-size: calc(0.65rem - 1px);
+    letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted);
+}
+.footer-row a:hover { color: var(--fg); }
+
+/* Enlaces legales del pie: separados del copyright por una línea vertical
+   de 1 px; conservan el mismo cuerpo y acabado que el resto del pie. */
+.footer-legal {
+    display: flex; align-items: center; justify-content: center; gap: 1.25rem; flex-wrap: wrap;
+    border-left: 1px solid var(--line); padding-left: 1rem;
+}
+.footer-legal a,
+.footer-legal button {
+    font: inherit; letter-spacing: inherit; text-transform: inherit;
+    color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+    transition: color 0.3s var(--ease-out);
+}
+.footer-legal a:hover,
+.footer-legal button:hover { color: var(--fg); }
+
+/* En móvil el copyright ocupa 4px menos que el token base (0.65rem): el recorte
+   de 1px de la versión web/escritorio no se aplica aquí. */
+@media (max-width: 640px) {
+    .footer-row { font-size: calc(0.65rem - 4px); }
+}
+
+/* ── Página legal (política de cookies) ──────────────────── */
+/* Fondo gris oscuro: distingue la política (y cualquier futura página legal)
+   de las páginas de contenido. Se pinta también en <html> para que el área de
+   rebote del scroll y el propio lienzo usen el mismo gris. */
+body.page-legal { background: var(--bg-legal); }
+html:has(body.page-legal) { background: var(--bg-legal); }
+.legal { padding: clamp(3rem, 7vw, 5rem) var(--pad) clamp(3rem, 6vw, 5rem); }
+.legal-inner { max-width: 70ch; margin: 0 auto; }
+/* Logo de la web dentro del propio escrito, enlazado a la portada. Sin cabecera
+   fija: la página es solo texto, así que el logo abre la columna y hace de
+   ancla visual. Misma escala que en la cabecera del sitio. */
+/* El logo va centrado en la columna, como cabecera de la página; el texto de
+   debajo sigue alineado a la izquierda (display: flex + justify-content evita
+   tocar la alineación del escrito). */
+.legal-logo {
+    display: flex; justify-content: center;
+    margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+.legal-logo img {
+    display: block; width: auto;
+    height: clamp(41.4px, 4.485vw, 59.8px);
+}
+.legal-kicker {
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.62rem; letter-spacing: 0.28em; text-transform: uppercase;
+    color: var(--violet);
+}
+.legal h1 {
+    font-family: var(--font-head); font-weight: 800;
+    font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.02;
+    text-transform: uppercase; letter-spacing: 0.01em;
+    margin: 0.8rem 0 0.9rem;
+}
+.legal-updated {
+    font-family: var(--font-mono); font-size: 0.62rem;
+    letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted);
+}
+.legal h2 {
+    font-family: var(--font-head); font-weight: 700;
+    font-size: clamp(1rem, 2.2vw, 1.25rem); line-height: 1.2;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    margin: 2.6rem 0 0.8rem;
+}
+.legal h3 {
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--violet); margin: 1.6rem 0 0.5rem;
+}
+.legal p, .legal li {
+    font-family: var(--font-body); font-weight: 300;
+    font-size: 0.95rem; line-height: 1.75;
+    color: rgba(239, 238, 233, 0.78);
+}
+.legal p + p { margin-top: 0.9rem; }
+.legal ul { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.legal li { padding-left: 1.1rem; position: relative; }
+.legal li::before { content: "·"; position: absolute; left: 0; color: var(--violet); }
+.legal strong { font-weight: 500; color: var(--fg); }
+.legal a {
+    color: var(--fg); text-decoration: underline;
+    text-decoration-color: rgba(160, 100, 255, 0.7); text-underline-offset: 3px;
+    transition: color 0.3s;
+}
+.legal a:hover { color: var(--violet); }
+.legal-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+.legal-table th, .legal-table td {
+    text-align: left; vertical-align: top;
+    padding: 0.7rem 0.6rem; border-bottom: 1px solid var(--line);
+    font-family: var(--font-body); font-weight: 300;
+    font-size: 0.78rem; line-height: 1.55;
+    color: rgba(239, 238, 233, 0.78);
+}
+.legal-table th {
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--violet); white-space: nowrap;
+}
+.legal-note {
+    margin-top: 1rem; padding: 0.9rem 1rem;
+    border: 1px solid var(--line); background: rgba(12, 12, 14, 0.75);
+}
+/* Secciones de la política: cada bloque (esenciales, analítica, vídeo) lleva
+   su título y su estado a la derecha, como las tarjetas de preferencias. */
+.legal-group { margin-top: 1.8rem; }
+.legal-group-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 1rem; flex-wrap: wrap;
+}
+.legal-group-head h3 { margin: 1.2rem 0 0.5rem; }
+.legal-state {
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* Listas sin viñeta: los '·' de .legal li no encajan con los párrafos enlazados
+   ni con los dos tipos de cookie, que se leen como texto corrido. */
+.legal-list, .legal-links { list-style: none; }
+.legal-list li, .legal-links li { padding-left: 0; }
+.legal-list li::before, .legal-links li::before { content: none; }
+.legal-list li, .legal-links li { margin-bottom: 0.55rem; }
+
+/* Tabla de cookies: nombre y caducidad en mono, finalidad en el cuerpo. */
+.legal-table { table-layout: fixed; }
+.legal-table th:nth-child(1), .legal-table td:nth-child(1) { width: 22%; }
+.legal-table th:nth-child(3), .legal-table td:nth-child(3) { width: 14%; }
+.legal-table td { font-size: 0.8rem; }
+.legal-table td:first-child {
+    font-family: var(--font-mono); font-size: 0.72rem;
+    color: var(--fg); word-break: break-word;
+}
+.legal-table td code, .legal-group code {
+    font-family: var(--font-code); font-size: 0.86em;
+    color: var(--violet);
+}
+.legal-note-inline {
+    display: block; margin-top: 0.15rem;
+    font-size: 0.62rem; color: var(--muted);
+}
+
+/* Interruptor de finalidad de la propia política: apagado por defecto, guarda
+   la decisión al instante (vía de alta o de retirada del consentimiento). */
+.legal-switch {
+    display: flex; align-items: center; gap: 0.75rem;
+    margin: 1rem 0 0.4rem;
+}
+.legal-switch input {
+    appearance: none; -webkit-appearance: none;
+    position: relative; flex: 0 0 auto;
+    width: 44px; height: 24px; border-radius: 100px;
+    border: 1px solid var(--line); background: rgba(239, 238, 233, 0.12);
+    cursor: pointer; transition: background 0.35s var(--ease-out), border-color 0.35s;
+}
+.legal-switch input::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--fg); transition: transform 0.35s var(--ease-out);
+}
+.legal-switch input:checked { background: var(--lime); border-color: transparent; }
+.legal-switch input:checked::after { transform: translateX(20px); background: #0a0a0a; }
+.legal-switch span {
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted);
+}
+.legal-switch input:checked + span { color: var(--fg); }
+
+.legal-btn {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    margin-top: 1rem;
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 0.7rem 1.2rem; border-radius: 100px;
+    border: 1px solid var(--line); background: transparent; color: var(--fg);
+    cursor: pointer;
+    transition: background 0.35s, color 0.35s, border-color 0.35s, box-shadow 0.35s;
+}
+.legal-btn:hover {
+    background: var(--violet); border-color: transparent;
+    box-shadow: 0 0 26px rgba(160, 100, 255, 0.45);
+}
+.legal-back {
+    margin-top: 2.8rem;
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase;
+}
+
+/* ── Responsive header ───────────────────────────────────── */
+@media (max-width: 1024px) {
+    .main-nav { display: none; }
+    .burger { display: block; }
+    .header-meta > .lang-switch { display: none; }
+    /* Menú burger en móvil: letras un paso más finas y 20px más pequeñas que
+       la talla base. Los -20px son los -10px que ya traía este bloque más
+       otros -10px pedidos el 18/10/2026. El descuento va en los TRES tramos
+       del clamp, no envuelto en un calc exterior, así que la reducción es
+       exacta a cualquier ancho y no sólo en el tramo central.
+       ES / EN queda intacto: .menu-lang tiene su propia talla (0.95rem) y sus
+       enlaces no son .menu-links a. */
+    .menu-links a {
+        font-weight: 700; /* 800 → 700 */
+        font-size: clamp(calc(2.4rem - 20px), calc(9vw - 20px), calc(6rem - 20px)); /* -20px */
+    }
+    /* Más aire entre los enlaces: al hueco que ya tenía este bloque
+       (1/2,5vw/1,85rem) se le suman 7px el 18/10/2026, otra vez en los tres
+       tramos para que el aumento sea exacto a cualquier ancho. Al crecer la
+       pila, el centrado la reparte hacia arriba y hacia abajo.
+       Ojo: como la letra ha bajado 10px más, la pila resulta ~32px MÁS CORTA
+       que antes pese al hueco mayor, así que no hay riesgo nuevo de
+       desbordamiento en pantallas bajas. */
+    .menu-links { gap: clamp(calc(1rem + 7px), calc(2.5vw + 7px), calc(1.85rem + 7px)); }
+    /* Y el bloque sube un poco: con justify-content: center, cada rem de
+       padding inferior de más sube el conjunto medio rem. 8rem → 10rem = 16px
+       hacia arriba, sin tocar el hueco de 4,5rem que libra la cabecera. */
+    .menu-overlay { padding-bottom: 10rem; }
+}
+
+/* Utilidad: respeta el case exacto del texto de marca (DNAi) */
+.keep-case { text-transform: none; }
+
+/* ── Cookie consent ──────────────────────────────────────── */
+/* Barra de ancho completo pegada al borde inferior, con el mismo material que
+   la cabecera fija cuando el visitante hace scroll: gris translúcido, blur de
+   16px y hairline arriba. Conformidad: aceptar y rechazar van en la misma fila
+   y con el mismo peso, sin pasos añadidos; «Preferencias» despliega el panel de
+   finalidades, que es también la vía para cambiar o retirar la decisión. */
+.cookie-banner {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    z-index: 960; /* sobre el nav (800), el menú (850) y el grain (900);
+                     bajo el cursor (980) y el preloader (9500) */
+    /* Gris translúcido como la barra de referencia, con el mismo desenfoque que
+       la cabecera fija del landing. La opacidad (0.62) deja leer el contenido
+       que queda detrás sin perder contraste: el texto va en blanco al 92%. */
+    background: rgba(46, 46, 48, 0.62);
+    backdrop-filter: blur(16px) saturate(1.15);
+    -webkit-backdrop-filter: blur(16px) saturate(1.15);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    opacity: 0; transform: translateY(100%);
+    transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
+}
+.cookie-banner.show { opacity: 1; transform: none; }
+
+/* Contenido: texto a la izquierda (hasta media pantalla en escritorio) y las
+   acciones a la derecha, con un filete vertical entre ambos como en la barra
+   de referencia. */
+.cookie-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    padding: 0.85rem var(--pad);
+}
+.cookie-text {
+    font-family: var(--font-body); font-weight: 300;
+    font-size: 0.78rem; line-height: 1.5; letter-spacing: 0.01em;
+    color: rgba(255, 255, 255, 0.92);
+    max-width: 60ch;
+}
+.cookie-link {
+    color: var(--fg); text-decoration: underline;
+    text-decoration-color: rgba(239, 238, 233, 0.55); text-underline-offset: 3px;
+    transition: color 0.3s, text-decoration-color 0.3s;
+}
+.cookie-link:hover { color: var(--violet); text-decoration-color: var(--violet); }
+
+.cookie-actions {
+    display: flex; align-items: center; gap: clamp(0.75rem, 1.6vw, 1.4rem);
+    flex: 0 0 auto;
+}
+.cookie-actions::before {
+    content: ""; align-self: stretch; width: 1px;
+    background: rgba(255, 255, 255, 0.22); margin-right: clamp(0.1rem, 0.6vw, 0.5rem);
+}
+.cookie-btn {
+    font-family: var(--font-body); font-weight: 400;
+    font-size: 0.82rem; letter-spacing: 0.01em;
+    padding: 0.6rem 1.35rem; border-radius: 3px;
+    border: 1px solid var(--line);
+    transition: background 0.35s, color 0.35s, border-color 0.35s, box-shadow 0.35s;
+}
+.cookie-config {
+    font-family: var(--font-body); font-weight: 300;
+    font-size: 0.82rem; letter-spacing: 0.01em;
+    color: var(--muted); padding: 0.35rem 0.15rem;
+    transition: color 0.3s;
+}
+.cookie-config:hover { color: var(--fg); }
+
+/* Aceptar (sólido, claro) y rechazar (fantasma, mismo cuerpo y misma altura):
+   la decisión negativa no cuesta más que la positiva. */
+.cookie-accept { background: var(--fg); color: #0a0a0a; border-color: transparent; }
+.cookie-accept:hover { background: var(--lime); }
+.cookie-reject { background: transparent; color: var(--fg); border-color: rgba(239, 238, 233, 0.32); }
+.cookie-reject:hover { border-color: var(--fg); box-shadow: 0 0 24px rgba(239, 238, 233, 0.12); }
+
+/* Panel de finalidades: se despliega encima de la barra, con el mismo material
+   y ancho completo. Nada premarcado y la analítica apagada por defecto. */
+.cookie-prefs {
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 1rem var(--pad) 1.15rem;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.85rem clamp(1.5rem, 4vw, 3rem);
+}
+.cookie-prefs[hidden] { display: none; }
+.cookie-purpose { display: grid; gap: 0.2rem; }
+.cookie-purpose-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+    font-family: var(--font-body); font-weight: 500;
+    font-size: 0.82rem; letter-spacing: 0.01em;
+    color: var(--fg);
+}
+label.cookie-purpose-head { cursor: pointer; }
+.cookie-purpose-state { color: var(--muted); font-size: 0.72rem; }
+.cookie-purpose-desc {
+    font-family: var(--font-body); font-weight: 300;
+    font-size: 0.72rem; line-height: 1.55;
+    color: rgba(239, 238, 233, 0.6);
+}
+.cookie-toggle {
+    accent-color: var(--lime);
+    width: 1rem; height: 1rem; cursor: pointer;
+}
+.cookie-prefs .cookie-actions { grid-column: 1 / -1; }
+.cookie-prefs .cookie-actions::before { content: none; }
+.cookie-save { background: var(--fg); color: #0a0a0a; border-color: transparent; }
+.cookie-save:hover { background: var(--violet); color: var(--fg); box-shadow: 0 0 24px rgba(160, 100, 255, 0.45); }
+
+/* Móvil: el texto arriba y las acciones debajo, cada una a lo ancho, para que
+   el pulgar no tenga que apuntar a nada pequeño. */
+@media (max-width: 720px) {
+    .cookie-bar { flex-direction: column; align-items: stretch; gap: 0.8rem; padding: 0.9rem 1rem; }
+    .cookie-text { font-size: 0.75rem; }
+    .cookie-actions { gap: 0.5rem; flex-wrap: wrap; justify-content: space-between; }
+    .cookie-actions::before { display: none; }
+    .cookie-actions .cookie-btn { flex: 1 1 auto; text-align: center; }
+    .cookie-config { flex: 0 0 auto; }
+    .cookie-prefs { grid-template-columns: 1fr; padding: 1rem; }
+}
+
+/* ── Reduced motion ──────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        /* Los retardos también se anulan (18/10/2026). Sin esto, con
+           «reducir movimiento» activo en el móvil la duración caía a 0,01 ms
+           pero el retardo escalonado seguía vivo: los seis apartados del menú
+           burger entraban UNO CADA 70 ms, sin animación, saltando de
+           opacity:0 a opacity:1 de golpe —parpadeo puro—. Mismo criterio que
+           ya se aplica a mano en .about-emblem-reflection, abajo. */
+        animation-delay: 0s !important;
+        transition-delay: 0s !important;
+    }
+    html { scroll-behavior: auto; }
+    [data-reveal] { opacity: 1; transform: none; }
+    .hero-sub, body.loaded .hero-sub { opacity: 1; animation: none; }
+    .line-inner { transform: none; }
+    .about-emblem,
+    .about-title.reveal-lines.in + .about-emblem-wrap .about-emblem,
+    .about-title.reveal-lines.in + .about-emblem-wrap:not(.in) .about-emblem { transition: none; transform: translateX(0); filter: none; }
+    .about-emblem-wrap::after { display: none; animation: none; }
+    .about-emblem-reflection,
+    .about-title.reveal-lines.in + .about-emblem-wrap .about-emblem-reflection,
+    .about-title.reveal-lines.in + .about-emblem-wrap:not(.in) .about-emblem-reflection { opacity: 0.16; translate: 0 0; transition: none; transition-delay: 0s; animation: none; }
+    .about-emblem-reflection img,
+    .about-title.reveal-lines.in + .about-emblem-wrap .about-emblem-reflection img,
+    .about-title.reveal-lines.in + .about-emblem-wrap:not(.in) .about-emblem-reflection img { filter: none; transition: none; }
+    .cross-turn { animation: none; transform: none; } /* reposo en ×, no en + */
+    /* El log se queda quieto: script.js pinta el trace con los valores de
+       partida y no arranca el rAF (el bloque global ya corta las animations). */
+    .rotator-item { transform: none; opacity: 0; }
+    .rotator-item.is-active { opacity: 0.7; }
+    .clb-gallery-track, .clb-reflection-track { animation: none; transform: none; }
+    /* El barrido del statement no se monta (script.js §6 no reparte el texto en
+       letras), así que aquí las palabras se dan por encendidas de una vez. */
+    .statement-text span { --lit: 1; opacity: 1; }
+    .preloader { display: none; }
+    /* La intro pedida a propósito (?intro=1, o el preview de desarrollo) se ve
+       igual, con su barrido: la petición explícita manda sobre el atajo de
+       «reducir movimiento», que aquí solo ahorraría el contador que se quiere
+       revisar. El resto de la página sigue quieta. (30/09/2026) */
+    html.hf-force-intro .preloader { display: flex; transition-duration: 0.9s !important; }
+}
+
+@media (max-width: 600px) {
+    /* Mantiene parte de los círculos a la vista en el recorte vertical. */
+    .statement-metaballs { width: 150%; margin-left: -45%; }
+    .statement-metaball-field { opacity: 0.25; }
+}
+
+/* Cross-page GENERATED thumbnail handoff. The clone keeps the row's crop and
+   soft left edge, then expands into the matching film poster.
+   El degradado lila del clon es el mismo de la caja, con el mismo suavizado
+   (05/10/2026): si se cambia uno, hay que cambiar los tres (aquí, la ficha y
+   el clon de llegada de generated.css) o el relevo del clic cambia de tono. */
+.work-transition {
+    position: fixed; z-index: 2000; pointer-events: none;
+    background-size: cover; background-repeat: no-repeat;
+    transform: scale(1); transform-origin: center;
+    -webkit-mask-image: linear-gradient(to left, #000 42%, transparent 98%);
+            mask-image: linear-gradient(to left, #000 42%, transparent 98%);
+    transition: left .42s cubic-bezier(.16,1,.3,1), top .42s cubic-bezier(.16,1,.3,1),
+        width .42s cubic-bezier(.16,1,.3,1), height .42s cubic-bezier(.16,1,.3,1),
+        transform .42s cubic-bezier(.16,1,.3,1), opacity .22s ease-out;
+}
+.work-transition::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(160,100,255,.08), transparent 70%);
+    opacity: 1; transition: opacity .22s ease-out;
+}
+/* Clon que viene de una caja del carril de escritorio (05/10/2026): allí el
+   fotograma es a sangre y lleva su capa de fusión, así que el clon cubre la caja
+   entera —sin el fundido lateral que recortaba la mitad derecha— y reproduce la
+   misma capa: velo negro que deja legible el texto y lavado lila desde la
+   izquierda. Al abrirse, la capa se apaga con `is-opening` y queda solo la foto.
+   Es el clon de LLEGADA de la ficha: en la landing el carril ya no construye
+   clon de salida (la caja se queda a la vista hasta que entra la ficha). */
+.work-transition--full {
+    -webkit-mask-image: none;
+            mask-image: none;
+}
+.work-transition--full::after {
+    background:
+        linear-gradient(to right,
+            rgba(5, 5, 5, 0.94) 0%,
+            rgba(5, 5, 5, 0.72) 34%,
+            rgba(5, 5, 5, 0.34) 62%,
+            rgba(5, 5, 5, 0) 100%),
+        linear-gradient(to right,
+            rgba(160, 100, 255, 0.22) 0%,
+            rgba(160, 100, 255, 0.10) 40%,
+            rgba(160, 100, 255, 0) 74%);
+}
+.work-transition.is-opening { transform: scale(1); }
+.work-transition.is-opening::after { opacity: 0; }
+/* El clon de salida escala anclado arriba: su borde superior no cruza la
+   línea que delimita la caja (border-bottom de la fila anterior, estática);
+   todo el crecimiento va hacia abajo, acompañado por la fila (03/10/2026). */
+.work-transition--departure { transform-origin: top; }
+.work-transition--departure.is-opening { transform: scale(1.28); }
+.work-transition--arrival.is-dissolving { opacity: 0; }
+.hf-entry-black {
+    position: fixed; inset: 0; z-index: 700; background: #050505;
+    opacity: 1; pointer-events: none; transition: opacity .6s ease;
+}
+.hf-entry-black.is-fading { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .work-transition, .work-transition::after, .hf-entry-black, .work-row.is-departing { transition-duration: .01ms; }
+}
