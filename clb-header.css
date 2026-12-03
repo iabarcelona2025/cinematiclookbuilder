@@ -62,9 +62,9 @@
     to { opacity: 1; clip-path: ellipse(80% 160% at 50% 100%); }
 }
 
-@media (max-width: 720px) {
+@media (width < 1024px) {
     .clb-header-title {
-        font-size: 18.8656622px;
+        font-size: 20.1863px;
     }
 }
 
