@@ -5,10 +5,10 @@
         ? { guide: "Guía rápida", welcome: "Bienvenido a Cinematic Look Builder", intro: "Configura la cámara y el look de tu escena. Con esta guía verás cómo generar y copiar el JSON técnico y el prompt semántico.", skip: "Omitir", next: "Siguiente", back: "Atrás", start: "Continuar", finish: "Empezar", step: "Paso", tip: "Consejo", example: ["Cámara", "Óptica y color", "JSON y prompt"] }
         : { guide: "Quick Studio Guide", welcome: "Welcome to Cinematic Look Builder", intro: "Set up your camera and shape the look of your scene. Follow this guide to learn how to generate and copy technical JSON and a semantic prompt.", skip: "Skip", next: "Next", back: "Back", start: "Continue", finish: "Get started", step: "Step", tip: "Tip", example: ["Camera", "Optics and color", "JSON and prompt"] };
     const steps = [
-        ["#camera", "camera", ["Camera and optics", "Choose the camera, lens, focal length and aperture for your scene.", "Start with a camera and lens that match the look you have in mind."], ["Cámara y óptica", "Elige la cámara, la lente, la distancia focal y la apertura de tu escena.", "Empieza con una cámara y una lente que encajen con el look que buscas."]],
+        ["#tour-camera-optics", "camera", ["Camera and optics", "Choose the camera, lens, focal length and aperture for your scene.", "Start with a camera and lens that match the look you have in mind."], ["Cámara y óptica", "Elige la cámara, la lente, la distancia focal y la apertura de tu escena.", "Empieza con una cámara y una lente que encajen con el look que buscas."]],
         ["#profile-button", "layers", ["Log profile", "Choose a Log profile to apply a camera-specific tonal mapping.", "Clear the Log profile to use a film stock instead."], ["Perfil Log", "Elige un perfil Log para aplicar una curva tonal de cámara.", "Quita el perfil Log para usar una emulsión."]],
         ["#stock-button", "film", ["Film Stock", "Choose a film emulsion to simulate its color, contrast, and grain. The list includes color negatives, black-and-white film, and slide film.", "Try Portra 400 for soft skin tones or Tri-X 400 for contrasty black and white."], ["Emulsión cinematográfica", "Elige una emulsión para simular su color, contraste y grano. Hay negativos en color, películas en blanco y negro y diapositivas.", "Prueba Portra 400 para tonos de piel suaves o Tri-X 400 para un blanco y negro contrastado."]],
-        ["#whitePoint", "sliders-horizontal", ["Fine-tune the look", "Adjust parameters such as white balance, contrast and grain.", "The active profile determines which controls are available."], ["Ajusta el look", "Ajusta parámetros como el balance de blancos, el contraste y el grano.", "El perfil activo determina qué controles están disponibles."]],
+        ["#tour-look-controls", "sliders-horizontal", ["Fine-tune the look", "Adjust parameters such as white balance, contrast and grain.", "The active profile determines which controls are available."], ["Ajusta el look", "Ajusta parámetros como el balance de blancos, el contraste y el grano.", "El perfil activo determina qué controles están disponibles."]],
         [".generate-button", "sparkles", ["Generate", "Select Generate to update both outputs using your current settings.", "Generate again after changing the setup."], ["Genera el resultado", "Pulsa Generar para actualizar ambas salidas con tus ajustes.", "Vuelve a generar el resultado si cambias la configuración."]],
         ["#resultado", "braces", ["Technical JSON", "The JSON records your camera, optics and look settings as structured data.", "Use Copy above the JSON to keep or reuse those settings."], ["JSON técnico", "El JSON reúne los ajustes de cámara, óptica y look en un formato estructurado.", "Pulsa Copiar encima del JSON para guardar o reutilizar esos ajustes."]],
         ["#promptResultado", "message-square", ["Semantic Prompt", "This output turns your settings into a written description of the scene’s cinematic look. It describes optics, color, contrast and texture based on your choices.", "Select Copy Prompt and paste it into your image or video generator. Add the subject, action and setting for your scene."], ["Prompt semántico", "Esta salida convierte tus ajustes en una descripción escrita del look cinematográfico. Describe la óptica, el color, el contraste y la textura según tus elecciones.", "Pulsa Copiar prompt y pégalo en tu generador de imágenes o vídeo. Añade el sujeto, la acción y el lugar de la escena."]]
@@ -35,14 +35,19 @@
 
     function position() {
         if (!dialog.open || !index) return;
-        const bounds = document.querySelector(steps[index - 1][0]).getBoundingClientRect();
+        const target = document.querySelector(steps[index - 1][0]);
+        const bounds = target.getBoundingClientRect();
+        const panel = target.closest('[class~="lg:overflow-y-auto"]');
+        const panelBounds = panel && getComputedStyle(panel).overflowY === "auto"
+            ? panel.getBoundingClientRect()
+            : null;
         const width = document.documentElement.clientWidth;
         const height = document.documentElement.clientHeight;
         const pad = 6;
         const left = Math.max(0, bounds.left - pad);
-        const top = Math.max(0, bounds.top - pad);
+        const top = Math.max(0, panelBounds?.top ?? 0, bounds.top - pad);
         const right = Math.min(width, bounds.right + pad);
-        const bottom = Math.min(height, bounds.bottom + pad);
+        const bottom = Math.min(height, panelBounds?.bottom ?? height, bounds.bottom + pad);
         const visible = right > left && bottom > top;
         spot.hidden = !visible;
         dialog.toggleAttribute("data-spotlight", visible);

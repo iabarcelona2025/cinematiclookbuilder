@@ -329,101 +329,103 @@
             </header>
 
             <div class="space-y-6 p-6 flex-1 min-h-0 lg:overflow-y-auto">
-                <!-- Camera Select -->
-                <div class="space-y-2">
-                    <label class="text-[10px] font-bold text-zinc-500 uppercase flex items-center gap-2">
-                        <i data-lucide="camera" class="w-3.5 h-3.5"></i> SENSOR / CUERPO DE CÁMARA
-                    </label>
-                    <select id="camera" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs focus:ring-2 focus:ring-violet-400/50 outline-none transition-all">
-                        <optgroup label="Película analógica">
-                            <option value="IMAX MSM 9802 (65mm)">IMAX MSM 9802 (15/65mm Gran Formato)</option>
-                            <option value="Arricam ST (35mm)">Arricam ST (35mm 3-Slat/4-Slat)</option>
-                            <option value="Arriflex 435 (35mm)">Arriflex 435 (35mm High-Speed)</option>
-                            <option value="Arriflex 235 (35mm)">Arriflex 235 (35mm Compacta)</option>
-                            <option value="Panavision Millennium XL2 (35mm)">Panaflex Millennium XL2 (35mm)</option>
-                            <option value="Arriflex 416 (Super 16mm)">Arriflex 416 (Super 16mm)</option>
-                            <option value="Bolex H16 (16mm)">Bolex H16 (Clásica 16mm Spring-Wound)</option>
-                        </optgroup>
-                        <optgroup label="Cine digital de referencia">
-                            <option value="ARRI Alexa 35" selected>ARRI Alexa 35 (Super 35 4.6K - REVEAL)</option>
-                            <option value="ARRI Alexa Mini LF">ARRI Alexa Mini LF (Full Frame)</option>
-                            <option value="Sony Venice 2">Sony Venice 2 (8K X-OCN)</option>
-                            <option value="RED V-Raptor XL 8K">RED V-Raptor XL 8K VV</option>
-                            <option value="Panavision Millennium DXL2">Panavision Millennium DXL2 (8K)</option>
-                        </optgroup>
-                        <optgroup label="Especializadas y B-Cam">
-                            <option value="Phantom Flex4K">Phantom Flex4K (Ultra High-Speed)</option>
-                            <option value="Sony FX6">Sony FX6 (Digital Full Frame)</option>
-                            <option value="Blackmagic URSA Mini Pro 12K">Blackmagic URSA 12K</option>
-                            <option value="RED Komodo-X">RED Komodo-X (6K Global Shutter)</option>
-                            <option value="Sony FX9">Sony FX9 (Full Frame)</option>
-                        </optgroup>
-                    </select>
-                </div>
-
-                <!-- Optics & Focal -->
-                <div class="grid grid-cols-2 gap-4">
+                <div id="tour-camera-optics" class="space-y-6">
+                    <!-- Camera Select -->
                     <div class="space-y-2">
-                        <label class="text-[10px] font-bold text-zinc-500 uppercase">ÓPTICA</label>
-                        <select id="lens" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
-                            <optgroup label="Moderna / Nítida">
-                                <option value="ARRI Signature Prime" selected>ARRI Signature Prime</option>
-                                <option value="Zeiss Master Prime f/1.4">Zeiss Master Prime</option>
-                                <option value="Leitz Summicron-C">Leitz Summicron-C</option>
-                                <option value="Cooke S8/i">Cooke S8/i (Full Frame)</option>
+                        <label class="text-[10px] font-bold text-zinc-500 uppercase flex items-center gap-2">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i> SENSOR / CUERPO DE CÁMARA
+                        </label>
+                        <select id="camera" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs focus:ring-2 focus:ring-violet-400/50 outline-none transition-all">
+                            <optgroup label="Película analógica">
+                                <option value="IMAX MSM 9802 (65mm)">IMAX MSM 9802 (15/65mm Gran Formato)</option>
+                                <option value="Arricam ST (35mm)">Arricam ST (35mm 3-Slat/4-Slat)</option>
+                                <option value="Arriflex 435 (35mm)">Arriflex 435 (35mm High-Speed)</option>
+                                <option value="Arriflex 235 (35mm)">Arriflex 235 (35mm Compacta)</option>
+                                <option value="Panavision Millennium XL2 (35mm)">Panaflex Millennium XL2 (35mm)</option>
+                                <option value="Arriflex 416 (Super 16mm)">Arriflex 416 (Super 16mm)</option>
+                                <option value="Bolex H16 (16mm)">Bolex H16 (Clásica 16mm Spring-Wound)</option>
                             </optgroup>
-                            <optgroup label="Vintage / Carácter">
-                                <option value="Cooke Speed Panchro">Cooke Speed Panchro</option>
-                                <option value="Canon K35">Canon K35 (Vintage Prime)</option>
-                                <option value="Bausch & Lomb Super Baltar">Bausch & Lomb Super Baltar</option>
-                                <option value="Kern-Paillard Switar">Kern-Paillard Switar (16mm)</option>
-                                <option value="Angénieux Optimo">Angénieux Optimo</option>
+                            <optgroup label="Cine digital de referencia">
+                                <option value="ARRI Alexa 35" selected>ARRI Alexa 35 (Super 35 4.6K - REVEAL)</option>
+                                <option value="ARRI Alexa Mini LF">ARRI Alexa Mini LF (Full Frame)</option>
+                                <option value="Sony Venice 2">Sony Venice 2 (8K X-OCN)</option>
+                                <option value="RED V-Raptor XL 8K">RED V-Raptor XL 8K VV</option>
+                                <option value="Panavision Millennium DXL2">Panavision Millennium DXL2 (8K)</option>
                             </optgroup>
-                            <optgroup label="Anamórfica">
-                                <option value="Panavision C-Series Anamorphic">Panavision C-Series</option>
-                                <option value="Hawk V-Lite Anamorphic">Hawk V‑Lite</option>
-                                <option value="Atlas Orion Anamorphic">Atlas Orion</option>
-                                <option value="Lomo Anamorphic">Lomo Anamorphic</option>
-                                <option value="Kowa Anamorphic">Kowa Anamorphic</option>
-                                <option value="Todd-AO Anamorphic">Todd-AO Anamorphic</option>
+                            <optgroup label="Especializadas y B-Cam">
+                                <option value="Phantom Flex4K">Phantom Flex4K (Ultra High-Speed)</option>
+                                <option value="Sony FX6">Sony FX6 (Digital Full Frame)</option>
+                                <option value="Blackmagic URSA Mini Pro 12K">Blackmagic URSA 12K</option>
+                                <option value="RED Komodo-X">RED Komodo-X (6K Global Shutter)</option>
+                                <option value="Sony FX9">Sony FX9 (Full Frame)</option>
                             </optgroup>
                         </select>
                     </div>
-                    <div class="space-y-2">
-                        <label class="text-[10px] font-bold text-zinc-500 uppercase">FOCAL</label>
-                        <select id="distance" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
-                            <option value="10mm">10mm</option>
-                            <option value="14mm">14mm</option>
-                            <option value="18mm">18mm</option>
-                            <option value="25mm">25mm</option>
-                            <option value="35mm" selected>35mm</option>
-                            <option value="50mm">50mm</option>
-                            <option value="75mm">75mm</option>
-                            <option value="85mm">85mm</option>
-                            <option value="135mm">135mm</option>
-                            <option value="200mm">200mm</option>
-                        </select>
-                    </div>
-                </div>
 
-                <!-- Aperture Selector -->
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="col-start-2 space-y-2">
-                        <label class="text-[10px] font-bold text-zinc-500 uppercase">APERTURA</label>
-                        <select id="aperture" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
-                            <option value="None" selected>Ninguna</option>
-                            <option value="f/1">f/1</option>
-                            <option value="f/1.4">f/1.4</option>
-                            <option value="f/2">f/2</option>
-                            <option value="f/2.8">f/2.8</option>
-                            <option value="f/4">f/4</option>
-                            <option value="f/5.6">f/5.6</option>
-                            <option value="f/8">f/8</option>
-                            <option value="f/11">f/11</option>
-                            <option value="f/16">f/16</option>
-                            <option value="f/22">f/22</option>
-                            <option value="f/32">f/32</option>
-                        </select>
+                    <!-- Optics & Focal -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase">ÓPTICA</label>
+                            <select id="lens" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
+                                <optgroup label="Moderna / Nítida">
+                                    <option value="ARRI Signature Prime" selected>ARRI Signature Prime</option>
+                                    <option value="Zeiss Master Prime f/1.4">Zeiss Master Prime</option>
+                                    <option value="Leitz Summicron-C">Leitz Summicron-C</option>
+                                    <option value="Cooke S8/i">Cooke S8/i (Full Frame)</option>
+                                </optgroup>
+                                <optgroup label="Vintage / Carácter">
+                                    <option value="Cooke Speed Panchro">Cooke Speed Panchro</option>
+                                    <option value="Canon K35">Canon K35 (Vintage Prime)</option>
+                                    <option value="Bausch & Lomb Super Baltar">Bausch & Lomb Super Baltar</option>
+                                    <option value="Kern-Paillard Switar">Kern-Paillard Switar (16mm)</option>
+                                    <option value="Angénieux Optimo">Angénieux Optimo</option>
+                                </optgroup>
+                                <optgroup label="Anamórfica">
+                                    <option value="Panavision C-Series Anamorphic">Panavision C-Series</option>
+                                    <option value="Hawk V-Lite Anamorphic">Hawk V‑Lite</option>
+                                    <option value="Atlas Orion Anamorphic">Atlas Orion</option>
+                                    <option value="Lomo Anamorphic">Lomo Anamorphic</option>
+                                    <option value="Kowa Anamorphic">Kowa Anamorphic</option>
+                                    <option value="Todd-AO Anamorphic">Todd-AO Anamorphic</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase">FOCAL</label>
+                            <select id="distance" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
+                                <option value="10mm">10mm</option>
+                                <option value="14mm">14mm</option>
+                                <option value="18mm">18mm</option>
+                                <option value="25mm">25mm</option>
+                                <option value="35mm" selected>35mm</option>
+                                <option value="50mm">50mm</option>
+                                <option value="75mm">75mm</option>
+                                <option value="85mm">85mm</option>
+                                <option value="135mm">135mm</option>
+                                <option value="200mm">200mm</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Aperture Selector -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="col-start-2 space-y-2">
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase">APERTURA</label>
+                            <select id="aperture" class="w-full bg-zinc-900 border border-zinc-700 rounded-[4px] p-2.5 text-xs outline-none">
+                                <option value="None" selected>Ninguna</option>
+                                <option value="f/1">f/1</option>
+                                <option value="f/1.4">f/1.4</option>
+                                <option value="f/2">f/2</option>
+                                <option value="f/2.8">f/2.8</option>
+                                <option value="f/4">f/4</option>
+                                <option value="f/5.6">f/5.6</option>
+                                <option value="f/8">f/8</option>
+                                <option value="f/11">f/11</option>
+                                <option value="f/16">f/16</option>
+                                <option value="f/22">f/22</option>
+                                <option value="f/32">f/32</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -451,7 +453,7 @@
                 </div>
 
                 <!-- Sliders -->
-                <div class="space-y-4 pt-4 border-t border-white/5">
+                <div id="tour-look-controls" class="space-y-4 pt-4 border-t border-white/5">
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1" id="wrap-saturation">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
@@ -575,6 +577,6 @@
     </script>
 
     <script src="../cookies.js?v=5" defer></script>
-    <script src="../onboarding-tour.js?v=3" defer></script>
+    <script src="../onboarding-tour.js?v=4" defer></script>
 </body>
 </html>
