@@ -139,15 +139,18 @@
 
 .clb-header-guide {
     padding: 3px 6px;
-    border: 1px solid rgba(140, 199, 26, .45);
+    border: 1px solid #3a3b44;
     border-radius: 4px;
-    color: #b6df62;
+    background: #16161b;
+    color: #a1a1aa;
     font: 600 11px/1.2 "Plus Jakarta Sans", sans-serif;
     white-space: nowrap;
     cursor: pointer;
+    transition: color 150ms, border-color 150ms, background-color 150ms;
 }
 
-.clb-header-guide:hover,
-.clb-header-guide:focus-visible {
-    background: rgba(140, 199, 26, .12);
+.clb-header-guide:is(:hover, :focus-visible, :active) {
+    border-color: #c4b5fd;
+    background: rgb(196 181 253 / 12%);
+    color: #c4b5fd;
 }
