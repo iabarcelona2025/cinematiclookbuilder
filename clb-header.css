@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;1,600&display=swap');
 
 .clb-header {
     margin-bottom: 24px;
@@ -30,6 +30,12 @@
     font: 600 clamp(14px, 1.4vw, 22px)/1.2 "Montserrat", ui-sans-serif, system-ui, sans-serif;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+}
+
+.clb-header-accent {
+    color: #8cc71a;
+    font-style: italic;
+    letter-spacing: 0.08em;
 }
 
 .clb-header-title :is(i, svg) {
