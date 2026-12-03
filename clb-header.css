@@ -1,7 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;1,600&display=swap');
 
 .clb-header {
-    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
 }
 
 .clb-header-brand {
@@ -11,7 +12,10 @@
     display: grid;
     justify-items: center;
     gap: 6px;
-    padding: 14px 12px 12px;
+    align-content: center;
+    box-sizing: border-box;
+    block-size: clamp(62.3px, calc(45.5px + 1.68vw), 71.9px);
+    padding-inline: 12px;
     background: #121216;
     text-align: center;
 }
@@ -64,12 +68,7 @@
 
 @media (width < 1024px) {
     .clb-header-brand {
-        /* Match the desktop brand height at the 1024px layout boundary. */
-        box-sizing: border-box;
-        block-size: 65.75px;
-        align-content: center;
         container-type: inline-size;
-        padding-block: 0;
     }
 
     .clb-header-title {
@@ -112,4 +111,19 @@
     background: #121216;
     color: #a1a1aa;
     font: 500 10px/1.2 "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* HYPR SCALE's desktop toolbar places the button in a normal line box. */
+@media (width > 767px) {
+    .clb-header-toolbar {
+        position: relative;
+        display: block;
+    }
+
+    .clb-header-version {
+        position: absolute;
+        inset-inline-end: 12px;
+        inset-block-start: 50%;
+        transform: translateY(-50%);
+    }
 }
