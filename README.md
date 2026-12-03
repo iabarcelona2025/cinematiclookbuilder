@@ -22,6 +22,7 @@ styles.css                     hoja del sitio: la usan solo las dos páginas leg
 smooth-scroll.js               inercia de scroll: la cargan solo las páginas legales
 assets/favicons/               iconos + site.webmanifest
 assets/images/                 logo.png y anagrama (los pintan las páginas legales)
+patches/                       parches pendientes de aplicar en hyprframe_v2 (ver ahí)
 ```
 
 Idioma: se entra por `/` (EN) o `/es/` (ES). Cada página lleva su propio generador de
@@ -62,7 +63,7 @@ original, nada de la lógica del generador:
 | `href="index.html#clb"` («Return to web») | `href="https://hyprframe.com/#clb"` | aquí `index.html` **es** el propio builder: ese enlace se apuntaría a sí mismo |
 | iconos de `site.webmanifest` | relativos | misma razón que `/assets/…` |
 | `<link rel="canonical">` a `hyprframe.com/builder.html` | canonical propia en `clb.hyprframe.com` + par `hreflang` `en`/`es` | una canonical que apunta a otro sitio le dice a Google que nunca muestre esta copia |
-| sin `meta description` en el builder EN | añadida | el builder ES ya la traía; aquí la app es la portada |
+| sin `meta description` en el builder EN | añadida | el builder ES ya la traía; aquí la app es la portada. **Único punto donde los dos HTML dejan de ser copias byte a byte del original** (además del `CNAME`), porque el `en`/`es` del destino de la portada se decidió aquí, no en HYPRFRAME |
 | «Back to hyprframe.com» en las legales | «Back to the Cinematic Look Builder» | el enlace va al `index.html` de este repo |
 
 Sin copiar, por no pertenecer a la app: la portada de HYPRFRAME y su sección `#clb`,

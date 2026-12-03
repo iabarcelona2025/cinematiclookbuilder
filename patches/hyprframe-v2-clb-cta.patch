@@ -1,0 +1,113 @@
+From 3cad668b3f82f2c6da5169d5558b75448fdffa38 Mon Sep 17 00:00:00 2001
+From: iabarcelona2025 <237798123+iabarcelona2025@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 11:33:23 +0000
+Subject: [PATCH] CLB: el TEST NOW de la landing lleva a clb.hyprframe.com (EN
+ y ES)
+
+La app ya tiene repo y dominio propios: iabarcelona2025/cinematiclookbuilder
+publicado en clb.hyprframe.com. El boton de la seccion #clb era la puerta de
+entrada natural, y seguia llevando al builder local.
+
+- index.html    -> https://clb.hyprframe.com/
+- es/index.html -> https://clb.hyprframe.com/es/  (la app tambien tiene su /es/)
+
+builder.html y es/builder.html se quedan donde estan: los siguen enlazando el
+menu de legacy.html y de las 11 fichas de proyecto en cada idioma, ademas de los
+marcadores. Solo cambia la llamada de la landing.
+
+test-clb-gallery.js y test-redesign.js afirmaban literalmente que el CTA apuntaba
+a "builder.html"; se actualizan los dos, y el primero gana una comprobacion nueva
+que fija la asimetria en/es del destino (que ningun test cubria).
+
+Suites: 22 de 23 en verde. test-generated-viewport.js falla igual antes que
+despues (ajeno a este cambio, es de las fichas Generated).
+---
+ es/index.html       |  4 +++-
+ index.html          |  6 +++++-
+ test-clb-gallery.js | 18 +++++++++++++++++-
+ test-redesign.js    |  4 ++--
+ 4 files changed, 27 insertions(+), 5 deletions(-)
+
+diff --git a/es/index.html b/es/index.html
+index 9f6c89f..b9887d5 100644
+--- a/es/index.html
++++ b/es/index.html
+@@ -587,7 +587,9 @@
+                             </article>
+                         </div>
+                     </div>
+-                    <a class="clb-cta magnetic" href="builder.html">
++                    <!-- Espejo del EN: la versión española de la app vive en /es/
++                         de clb.hyprframe.com, no en este dominio. -->
++                    <a class="clb-cta magnetic" href="https://clb.hyprframe.com/es/">
+                         TEST NOW <span aria-hidden="true">↗</span>
+                     </a>
+                 </div>
+diff --git a/index.html b/index.html
+index e268598..8c063ed 100644
+--- a/index.html
++++ b/index.html
+@@ -606,7 +606,11 @@
+                             </article>
+                         </div>
+                     </div>
+-                    <a class="clb-cta magnetic" href="builder.html">
++                    <!-- El CLB ya no vive en este dominio: es una app con repo y
++                         dominio propios (iabarcelona2025/cinematiclookbuilder →
++                         clb.hyprframe.com). Ruta absoluta a proposito; builder.html
++                         sigue aqui para el menu y los marcadores. -->
++                    <a class="clb-cta magnetic" href="https://clb.hyprframe.com/">
+                         TEST NOW <span aria-hidden="true">↗</span>
+                     </a>
+                 </div>
+diff --git a/test-clb-gallery.js b/test-clb-gallery.js
+index 4b74515..0ac7f74 100644
+--- a/test-clb-gallery.js
++++ b/test-clb-gallery.js
+@@ -15,7 +15,7 @@ test("CLB gallery precedes Key Capabilities and TEST NOW sits directly below its
+         ["clb-intro", "clb-showcase", "clb-side"]);
+     const side = grid.querySelector(".clb-side");
+     assert.deepEqual([...side.children].map(el => el.className), ["clb-capabilities", "clb-cta magnetic"]);
+-    assert.equal(side.querySelector(".clb-cta").getAttribute("href"), "builder.html");
++    assert.equal(side.querySelector(".clb-cta").getAttribute("href"), "https://clb.hyprframe.com/");
+     assert.match(css, /\.clb-side\s*\{[^}]*grid-area:\s*side;[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+     assert.match(css, /grid-template-areas:\s*"intro"\s*"showcase"\s*"side"/);
+ });
+@@ -191,3 +191,19 @@ test("gallery stacks between intro and features on mobile and stays still with r
+     assert.match(css, /grid-template-areas:\s*"intro"\s*"showcase"\s*"side"/);
+     assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.clb-gallery-track, \.clb-reflection-track\s*\{\s*animation:\s*none;\s*transform:\s*none;/);
+ });
++
++test("TEST NOW points to the CLB app on its own domain, EN and ES", () => {
++    const esDoc = new JSDOM(fs.readFileSync(path.join(root, "es/index.html"), "utf8")).window.document;
++    assert.deepEqual({
++        en: doc.querySelector("#clb .clb-cta").getAttribute("href"),
++        es: esDoc.querySelector("#clb .clb-cta").getAttribute("href"),
++    }, {
++        en: "https://clb.hyprframe.com/",
++        es: "https://clb.hyprframe.com/es/",
++    });
++    // builder.html se queda donde está: lo siguen enlazando el menú de legacy.html y
++    // de las fichas de proyecto, y los marcadores de la gente. Solo el CTA de la
++    // landing se va al dominio propio de la app.
++    assert.ok(fs.existsSync(path.join(root, "builder.html")));
++    assert.ok(fs.existsSync(path.join(root, "es/builder.html")));
++});
+diff --git a/test-redesign.js b/test-redesign.js
+index cd3994d..9d502b9 100644
+--- a/test-redesign.js
++++ b/test-redesign.js
+@@ -111,8 +111,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+         /LLM-ready prompts/.test(clbCopy) && /Precise Technical Setup/.test(clbCopy) &&
+         /grain, halation, and saturation/.test(clbCopy) && /Dual-Format Generation/.test(clbCopy) &&
+         /Semantic Prompt/.test(clbCopy) && /Technical JSON/.test(clbCopy));
+-    check("CLB: TEST NOW opens builder.html",
+-        clbCta && clbCta.getAttribute("href") === "builder.html" &&
++    check("CLB: TEST NOW opens the app on its own domain",
++        clbCta && clbCta.getAttribute("href") === "https://clb.hyprframe.com/" &&
+         clbCta.textContent.trim().startsWith("TEST NOW"));
+     const clbNavLinks = [...doc.querySelectorAll(".main-nav a, .menu-links a")]
+         .filter((link) => link.textContent.trim().endsWith("CLB"));
+-- 
+2.39.5
+
