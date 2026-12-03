@@ -384,14 +384,14 @@
                         <div class="space-y-1" id="wrap-saturation">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
                                 <span>Saturation</span>
-                                <span id="satValue" class="text-violet-300 font-bold">5.00</span>
+                                <span id="satValue" class="text-violet-300 font-bold code-font tabular-nums">5.00</span>
                             </div>
                             <input type="range" id="saturation" min="0" max="10" value="5.00" step="0.10" oninput="updateVal('satValue', parseFloat(this.value).toFixed(2))">
                         </div>
                         <div class="space-y-1" id="wrap-halation">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
                                 <span>Halation</span>
-                                <span id="halValue" class="text-violet-300 font-bold">0.00</span>
+                                <span id="halValue" class="text-violet-300 font-bold code-font tabular-nums">0.00</span>
                             </div>
                             <input type="range" id="halation" min="0" max="10" value="0.00" step="0.10" oninput="updateVal('halValue', parseFloat(this.value).toFixed(2))">
                         </div>
@@ -401,14 +401,14 @@
                         <div class="space-y-1" id="wrap-grain">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
                                 <span>Grain</span>
-                                <span id="grnValue" class="text-violet-300 font-bold">0.00</span>
+                                <span id="grnValue" class="text-violet-300 font-bold code-font tabular-nums">0.00</span>
                             </div>
                             <input type="range" id="grain" min="0" max="10" value="0.00" step="0.10" oninput="updateVal('grnValue', parseFloat(this.value).toFixed(2))">
                         </div>
                         <div class="space-y-1" id="wrap-vignette">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
                                 <span>Vignette</span>
-                                <span id="vigValue" class="text-violet-300 font-bold">0.00</span>
+                                <span id="vigValue" class="text-violet-300 font-bold code-font tabular-nums">0.00</span>
                             </div>
                             <input type="range" id="vignette" min="0" max="10" value="0.00" step="0.10" oninput="updateVal('vigValue', parseFloat(this.value).toFixed(2))">
                         </div>
@@ -417,7 +417,7 @@
                     <div class="space-y-1" id="wrap-whitePoint">
                         <div class="flex justify-between text-[10px] uppercase text-zinc-400">
                             <span>White Point</span>
-                            <span id="whiteValue" class="text-violet-300 font-bold">5600K</span>
+                            <span id="whiteValue" class="text-violet-300 font-bold code-font tabular-nums">5600K</span>
                         </div>
                         <input type="range" id="whitePoint" min="1000" max="10000" value="5600" step="100" oninput="updateVal('whiteValue', this.value + 'K')">
                     </div>
@@ -426,14 +426,14 @@
                         <div class="space-y-1" id="wrap-contrast">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
                                 <span>Contrast</span>
-                                <span id="conValue">32:1</span>
+                                <span id="conValue" class="code-font tabular-nums">32:1</span>
                             </div>
                             <input type="range" id="contrast" min="1" max="100" value="32" oninput="updateVal('conValue', this.value + ':1')">
                         </div>
                         <div class="space-y-1" id="wrap-skinLuma">
                             <div class="flex justify-between text-[10px] uppercase text-zinc-400">
                                 <span>Skin (IRE)</span>
-                                <span id="lumaValue" class="text-violet-300 font-bold">65 IRE</span>
+                                <span id="lumaValue" class="text-violet-300 font-bold code-font tabular-nums">65 IRE</span>
                             </div>
                             <input type="range" id="skinLuma" min="0" max="100" value="65" oninput="updateVal('lumaValue', this.value + ' IRE')">
                         </div>
