@@ -46,7 +46,8 @@
         
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #0a0a0a;
+            margin: 0;
+            background-color: #16161a;
             color: #e5e7eb;
         }
         
@@ -58,6 +59,45 @@
             background: rgba(23, 23, 23, 0.8);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+
+        .clb-workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: #16161a;
+        }
+
+        .clb-workspace > div {
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .clb-workspace > div + div {
+            border-top: 1px solid #26262c;
+        }
+
+        .glass-panel.workspace-panel {
+            min-width: 0;
+            min-height: 0;
+            background: #16161a;
+            border: 0;
+            backdrop-filter: none;
+        }
+
+        @media (min-width: 1024px) {
+            .clb-workspace {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                height: 100vh;
+                height: 100dvh;
+            }
+
+            .clb-workspace > div + div {
+                border-top: 0;
+                border-left: 1px solid #26262c;
+            }
         }
 
         .code-font {
@@ -195,12 +235,12 @@
         }
     </style>
 </head>
-<body class="min-h-screen p-4 md:p-6 flex items-start justify-center pt-6 md:pt-10">
+<body class="min-h-screen">
 
-    <div class="max-w-[1550px] w-full grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <div class="clb-workspace">
         
         <!-- COLUMN 1: Full Technical Configuration -->
-        <div class="glass-panel p-6 rounded-[4px] shadow-2xl overflow-y-auto h-auto lg:h-[94vh]">
+        <div class="glass-panel workspace-panel p-6 rounded-[4px] overflow-y-auto">
             <header class="clb-header">
                 <div class="clb-header-brand">
                     <h1 class="clb-header-title">
@@ -417,8 +457,8 @@
         </div>
 
         <!-- COLUMN 2: Metadata (JSON) -->
-        <div class="flex flex-col gap-4 h-auto lg:h-[94vh]">
-            <div class="glass-panel p-6 rounded-[4px] flex-1 flex flex-col relative overflow-hidden">
+        <div class="flex flex-col">
+            <div class="glass-panel workspace-panel p-6 rounded-[4px] flex-1 flex flex-col relative overflow-hidden">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-500 flex items-center gap-2">
                         <i data-lucide="code" class="w-3.5 h-3.5"></i> JSON Técnico
@@ -432,8 +472,8 @@
         </div>
 
         <!-- COLUMN 3: Semantic Prompt -->
-        <div class="flex flex-col gap-4 h-auto lg:h-[94vh]">
-            <div class="glass-panel p-6 rounded-[4px] flex-1 flex flex-col relative border-l-2 border-violet-500/50">
+        <div class="flex flex-col">
+            <div class="glass-panel workspace-panel p-6 rounded-[4px] flex-1 flex flex-col relative">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-xs font-bold uppercase tracking-widest text-violet-300 flex items-center gap-2">
                         <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Prompt Semántico
