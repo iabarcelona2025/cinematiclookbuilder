@@ -1,0 +1,138 @@
+(() => {
+    const key = "clb_onboarding_seen_v1";
+    const es = document.documentElement.lang === "es";
+    const labels = es
+        ? { guide: "Guía rápida", welcome: "Bienvenido a Cinematic Look Builder", intro: "Configura la cámara y el look de tu escena. En cinco pasos verás cómo generar y copiar el JSON técnico y el prompt semántico.", skip: "Omitir", next: "Siguiente", back: "Atrás", start: "Continuar", finish: "Empezar", step: "Paso", tip: "Consejo", example: ["Cámara", "Óptica y color", "JSON y prompt"] }
+        : { guide: "Quick Studio Guide", welcome: "Welcome to Cinematic Look Builder", intro: "Set up your camera and shape the look of your scene. In five steps, learn how to generate and copy technical JSON and a semantic prompt.", skip: "Skip", next: "Next", back: "Back", start: "Continue", finish: "Get started", step: "Step", tip: "Tip", example: ["Camera", "Optics and color", "JSON and prompt"] };
+    const steps = [
+        ["#camera", "camera", ["Camera and optics", "Choose the camera, lens, focal length and aperture for your scene.", "Start with a camera and lens that match the look you have in mind."], ["Cámara y óptica", "Elige la cámara, la lente, la distancia focal y la apertura de tu escena.", "Empieza con una cámara y una lente que encajen con el look que buscas."]],
+        ["#profile-button", "layers", ["Log profile or film stock", "Map a Log profile or simulate a film stock.", "These options are mutually exclusive."], ["Perfil Log o emulsión", "Aplica un perfil Log o simula una emulsión cinematográfica.", "Son opciones excluyentes."]],
+        ["#whitePoint", "sliders-horizontal", ["Fine-tune the look", "Adjust parameters such as white balance, contrast and grain.", "The active profile determines which controls are available."], ["Ajusta el look", "Ajusta parámetros como el balance de blancos, el contraste y el grano.", "El perfil activo determina qué controles están disponibles."]],
+        [".generate-button", "sparkles", ["Generate", "Select Generate to update both outputs using your current settings.", "Generate again after changing the setup."], ["Genera el resultado", "Pulsa Generar para actualizar ambas salidas con tus ajustes.", "Vuelve a generar el resultado si cambias la configuración."]],
+        ["#resultado", "copy", ["Copy the output", "Copy the technical JSON or the semantic prompt using the button above each output.", "The JSON contains your settings. The prompt describes the look in words."], ["Copia el resultado", "Copia el JSON técnico o el prompt semántico con el botón situado encima de cada resultado.", "El JSON reúne los ajustes y el prompt describe el look con palabras."]]
+    ];
+    const trigger = document.querySelector("[data-clb-tour]");
+    const dialog = document.createElement("dialog");
+    if (typeof dialog.showModal !== "function") {
+        trigger.hidden = true;
+        return;
+    }
+    dialog.className = "clb-tour";
+    dialog.setAttribute("aria-labelledby", "clb-tour-title");
+    dialog.innerHTML = '<div class="clb-tour-spot" hidden></div><div class="clb-tour-card"></div>';
+    document.body.append(dialog);
+
+    const card = dialog.querySelector(".clb-tour-card");
+    const spot = dialog.querySelector(".clb-tour-spot");
+    let index = 0;
+    let completed = false;
+    let opener;
+    try { completed = localStorage.getItem(key) === "true"; } catch {}
+
+    function position() {
+        if (!dialog.open || !index) return;
+        const bounds = document.querySelector(steps[index - 1][0]).getBoundingClientRect();
+        const width = document.documentElement.clientWidth;
+        const height = document.documentElement.clientHeight;
+        const pad = 6;
+        const left = Math.max(0, bounds.left - pad);
+        const top = Math.max(0, bounds.top - pad);
+        const right = Math.min(width, bounds.right + pad);
+        const bottom = Math.min(height, bounds.bottom + pad);
+        const visible = right > left && bottom > top;
+        spot.hidden = !visible;
+        dialog.toggleAttribute("data-spotlight", visible);
+        const w = card.offsetWidth;
+        const h = card.offsetHeight;
+        let x = (width - w) / 2;
+        let y = (height - h) / 2;
+        if (visible) {
+            Object.assign(spot.style, { left: left + "px", top: top + "px", width: right - left + "px", height: bottom - top + "px" });
+            if (right + w + 28 <= width || left >= w + 28) {
+                x = right + w + 28 <= width ? right + 16 : left - w - 16;
+                y = (top + bottom - h) / 2;
+            } else {
+                x = (left + right - w) / 2;
+                y = bottom + h + 28 <= height || height - bottom >= top ? bottom + 16 : top - h - 16;
+            }
+        }
+        dialog.style.left = Math.max(12, Math.min(width - w - 12, x)) + "px";
+        dialog.style.top = Math.max(12, Math.min(height - h - 12, y)) + "px";
+    }
+
+    const button = (action, text, primary = false) =>
+        '<button type="button" class="clb-tour-button' + (primary ? ' clb-tour-primary' : '') + '" data-action="' + action + '">' + text + '</button>';
+
+    function render() {
+        dialog.toggleAttribute("data-step", index > 0);
+        if (!index) {
+            card.innerHTML = '<div><div class="clb-tour-label">● ' + labels.guide +
+                '</div><h2 id="clb-tour-title" tabindex="-1">' + labels.welcome + '</h2></div><p>' + labels.intro +
+                '</p><div class="clb-tour-chips">' + labels.example.map(text => '<span>' + text + '</span>').join("") +
+                '</div><div class="clb-tour-actions">' + button('close', labels.skip) + button('next', labels.start + ' →', true) + '</div>';
+        } else {
+            const step = steps[index - 1];
+            const [title, description, tip] = step[es ? 3 : 2];
+            card.innerHTML = '<div class="clb-tour-top"><div class="clb-tour-buttons"><span class="clb-tour-icon"><i data-lucide="' + step[1] +
+                '" aria-hidden="true"></i></span><div><div class="clb-tour-label">' + labels.step + ' ' + index + ' / ' + steps.length +
+                '</div><h2 id="clb-tour-title" tabindex="-1">' + title + '</h2></div></div><button type="button" class="clb-tour-skip" data-action="close">' +
+                labels.skip + '</button></div><p>' + description + '</p><div class="clb-tour-tip"><strong>' + labels.tip + ':</strong> ' + tip +
+                '</div><div class="clb-tour-actions"><div class="clb-tour-dots">' + steps.map((_, i) => {
+                    const n = i + 1;
+                    return '<button type="button" data-index="' + n + '" aria-label="' + labels.step + ' ' + n + '"' +
+                        (n === index ? ' aria-current="step"' : n < index ? ' data-done' : '') + '></button>';
+                }).join("") + '</div><div class="clb-tour-buttons">' + (index > 1 ? button('back', '← ' + labels.back) : '') +
+                (index === steps.length ? button('finish', '✓ ' + labels.finish, true) : button('next', labels.next + ' →', true)) + '</div></div>';
+            window.lucide?.createIcons();
+            document.querySelector(step[0]).scrollIntoView?.({ block: "center", inline: "nearest", behavior: "instant" });
+        }
+        card.querySelector("h2").focus({ preventScroll: true });
+        position();
+    }
+
+    function start() {
+        if (dialog.open) return;
+        opener = document.activeElement;
+        index = 0;
+        delete dialog.dataset.spotlight;
+        spot.hidden = true;
+        dialog.removeAttribute("style");
+        render();
+        dialog.showModal();
+        card.querySelector("h2").focus({ preventScroll: true });
+    }
+
+    dialog.addEventListener("click", event => {
+        const control = event.target.closest("button");
+        if (!control) return;
+        if (["close", "finish"].includes(control.dataset.action)) {
+            if (control.dataset.action === "finish") opener = document.getElementById("camera");
+            dialog.close();
+            return;
+        }
+        index = control.dataset.index ? Number(control.dataset.index) : index + (control.dataset.action === "back" ? -1 : 1);
+        render();
+    });
+    dialog.addEventListener("close", () => {
+        completed = true;
+        try { localStorage.setItem(key, "true"); } catch {}
+        opener?.focus({ preventScroll: opener.id !== "camera" });
+    });
+    trigger.addEventListener("click", start);
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    document.fonts?.ready.then(position);
+
+    if (!completed) {
+        const observer = new MutationObserver(openWhenReady);
+        function openWhenReady() {
+            if (document.getElementById("cookieBanner")) return;
+            observer.disconnect();
+            if (!completed) start();
+        }
+        window.addEventListener("load", () => {
+            observer.observe(document.body, { childList: true });
+            openWhenReady();
+        }, { once: true });
+    }
+})();

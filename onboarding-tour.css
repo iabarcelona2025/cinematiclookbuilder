@@ -1,0 +1,121 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+
+.clb-tour {
+    position: fixed;
+    inset: 0;
+    width: min(420px, calc(100% - 24px));
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    color: #f4f4f6;
+    font: 400 13px/1.6 "Plus Jakarta Sans", sans-serif;
+}
+.clb-tour[data-step] {
+    inset: auto;
+    width: min(344px, calc(100% - 24px));
+    margin: 0;
+}
+.clb-tour::backdrop { background: rgba(0, 0, 0, .68); }
+.clb-tour[data-spotlight]::backdrop { background: transparent; }
+.clb-tour-spot {
+    position: fixed;
+    pointer-events: none;
+    border: 1px solid #8cc71a;
+    border-radius: 8px;
+    box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .68), 0 0 16px rgba(140, 199, 26, .35);
+}
+.clb-tour-card {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid #454854;
+    background: linear-gradient(180deg, #2d2f38, #26272e);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .65);
+}
+.clb-tour[data-step] .clb-tour-card { padding: 18px; font-size: 12.5px; }
+.clb-tour-top, .clb-tour-actions, .clb-tour-buttons, .clb-tour-dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.clb-tour-top, .clb-tour-actions { justify-content: space-between; }
+.clb-tour-top { align-items: flex-start; }
+.clb-tour h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.35; }
+.clb-tour[data-step] h2 { font-size: 14.5px; }
+.clb-tour p { margin: 0; color: #d4d6de; }
+.clb-tour-label {
+    color: #8cc71a;
+    font: 600 11px/1.5 "JetBrains Mono", monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.clb-tour[data-step] .clb-tour-label { color: #9ea1ae; letter-spacing: 0; }
+.clb-tour-tip {
+    padding: 10px 12px;
+    background: #1f2026;
+    border: 1px solid #3a3d48;
+    border-radius: 8px;
+    font-size: 11.5px;
+}
+.clb-tour-tip strong { color: #8cc71a; font-family: "JetBrains Mono", monospace; }
+.clb-tour button { cursor: pointer; }
+.clb-tour button:focus-visible { outline: 2px solid #8cc71a; outline-offset: 2px; }
+.clb-tour-button {
+    padding: 6px 12px;
+    border: 1px solid #454854;
+    border-radius: 6px;
+    color: #d4d6de;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.clb-tour-button:hover { background: #353742; }
+.clb-tour-primary { color: #0d0d0f; background: #8cc71a; border-color: #8cc71a; }
+.clb-tour-primary:hover { background: #9bd625; }
+.clb-tour-skip { color: #9ea1ae; font-size: 11.5px; flex-shrink: 0; }
+.clb-tour-dots { gap: 2px; }
+.clb-tour-dots button { display: grid; place-items: center; min-width: 13px; height: 28px; }
+.clb-tour-dots button::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 6px;
+    background: #4b4e5c;
+}
+.clb-tour-dots button[aria-current="step"]::after { width: 12px; background: #8cc71a; }
+.clb-tour-dots button[data-done]::after { background: rgba(140, 199, 26, .55); }
+@media (max-width: 350px) {
+    .clb-tour-actions { flex-wrap: wrap; }
+}
+
+.clb-tour { height: fit-content; }
+.clb-tour-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #1f2026;
+    border: 1px solid #3a3d48;
+    color: #8cc71a;
+}
+.clb-tour-icon svg { width: 14px; height: 14px; }
+.clb-tour-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.clb-tour-chips span {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 6px 8px;
+    border: 1px solid #3a3d48;
+    border-radius: 7px;
+    background: #1f2026;
+    color: #e4e6ed;
+    font-size: 11.5px;
+}
