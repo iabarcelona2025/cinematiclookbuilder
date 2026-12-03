@@ -102,7 +102,7 @@
             entrance = card.animate?.([
                 { opacity: 0, transform: "translate3d(0, 6px, 0) scale(0.985)" },
                 { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
-            ], { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+            ], { duration: 220, easing: "ease-in-out" });
         }
     }
 
