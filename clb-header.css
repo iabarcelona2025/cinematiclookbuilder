@@ -123,10 +123,31 @@
         display: block;
     }
 
-    .clb-header-version {
+    .clb-header-actions {
         position: absolute;
         inset-inline-end: 12px;
         inset-block-start: 50%;
         transform: translateY(-50%);
     }
+}
+
+.clb-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.clb-header-guide {
+    padding: 3px 6px;
+    border: 1px solid rgba(140, 199, 26, .45);
+    border-radius: 4px;
+    color: #b6df62;
+    font: 600 11px/1.2 "Plus Jakarta Sans", sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.clb-header-guide:hover,
+.clb-header-guide:focus-visible {
+    background: rgba(140, 199, 26, .12);
 }

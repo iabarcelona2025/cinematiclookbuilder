@@ -38,7 +38,7 @@
     <link rel="manifest" href="../assets/favicons/site.webmanifest" />
     <link rel="stylesheet" href="../back-to-web.css?v=1" />
     <link rel="stylesheet" href="../generate-button.css?v=1" />
-    <link rel="stylesheet" href="../clb-header.css?v=15" />
+    <link rel="stylesheet" href="../clb-header.css?v=16" />
     <link rel="stylesheet" href="../onboarding-tour.css" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -321,7 +321,10 @@
                     <a href="https://hyprframe.com/es/#clb" class="back-to-web">
                         <i data-lucide="arrow-left" aria-hidden="true"></i> Volver a la web
                     </a>
-                    <span class="clb-header-version">V3.1.19</span>
+                    <div class="clb-header-actions">
+                        <button type="button" class="clb-header-guide" data-clb-tour>Guía rápida</button>
+                        <span class="clb-header-version">V3.1.19</span>
+                    </div>
                 </div>
             </header>
 
@@ -572,6 +575,6 @@
     </script>
 
     <script src="../cookies.js?v=5" defer></script>
-    <script src="../onboarding-tour.js" defer></script>
+    <script src="../onboarding-tour.js?v=2" defer></script>
 </body>
 </html>

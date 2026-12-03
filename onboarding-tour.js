@@ -11,10 +11,10 @@
         [".generate-button", "sparkles", ["Generate", "Select Generate to update both outputs using your current settings.", "Generate again after changing the setup."], ["Genera el resultado", "Pulsa Generar para actualizar ambas salidas con tus ajustes.", "Vuelve a generar el resultado si cambias la configuración."]],
         ["#resultado", "copy", ["Copy the output", "Copy the technical JSON or the semantic prompt using the button above each output.", "The JSON contains your settings. The prompt describes the look in words."], ["Copia el resultado", "Copia el JSON técnico o el prompt semántico con el botón situado encima de cada resultado.", "El JSON reúne los ajustes y el prompt describe el look con palabras."]]
     ];
-    const trigger = document.querySelector("[data-clb-tour]");
+    const triggers = document.querySelectorAll("[data-clb-tour]");
     const dialog = document.createElement("dialog");
     if (typeof dialog.showModal !== "function") {
-        trigger.hidden = true;
+        triggers.forEach(trigger => { trigger.hidden = true; });
         return;
     }
     dialog.className = "clb-tour";
@@ -118,7 +118,7 @@
         try { localStorage.setItem(key, "true"); } catch {}
         opener?.focus({ preventScroll: opener.id !== "camera" });
     });
-    trigger.addEventListener("click", start);
+    triggers.forEach(trigger => trigger.addEventListener("click", start));
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
     document.fonts?.ready.then(position);
@@ -130,9 +130,7 @@
             observer.disconnect();
             if (!completed) start();
         }
-        window.addEventListener("load", () => {
-            observer.observe(document.body, { childList: true });
-            openWhenReady();
-        }, { once: true });
+        observer.observe(document.body, { childList: true });
+        openWhenReady();
     }
 })();
