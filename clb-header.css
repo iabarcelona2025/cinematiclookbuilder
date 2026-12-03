@@ -11,6 +11,9 @@
     overflow: hidden;
     display: grid;
     justify-items: center;
+    align-items: center;
+    /* Match the height of HYPR SCALE's tallest letter above the subtitle. */
+    grid-template-rows: calc(25.894px * 1.22) auto;
     gap: 6px;
     align-content: center;
     box-sizing: border-box;
