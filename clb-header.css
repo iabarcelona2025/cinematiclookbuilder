@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300..600;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;1,600&display=swap');
 
 .clb-header {
     font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -48,8 +48,6 @@
 
 .clb-header-letter {
     display: inline-block;
-    font-size: var(--letter-size);
-    font-weight: var(--letter-weight);
     transform-origin: left bottom;
     animation: clb-letter-emerge 460ms cubic-bezier(0.22, 1, 0.36, 1) var(--letter-delay) both;
 }
