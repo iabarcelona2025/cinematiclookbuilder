@@ -237,8 +237,8 @@
     <div class="clb-workspace">
         
         <!-- COLUMN 1: Full Technical Configuration -->
-        <div class="glass-panel workspace-panel rounded-[4px] overflow-y-auto">
-            <header class="clb-header">
+        <div class="glass-panel workspace-panel rounded-[4px] flex flex-col">
+            <header class="clb-header shrink-0">
                 <div class="clb-header-brand">
                     <h1 class="clb-header-title" aria-label="Cinematic Look Builder">
                         <span aria-hidden="true"><span class="clb-header-accent">Cinematic</span> <span class="clb-header-word"><span class="clb-header-letter" style="--letter-delay: 120ms">L</span><span class="clb-header-letter" style="--letter-delay: 185ms">o</span><span class="clb-header-letter" style="--letter-delay: 250ms">o</span><span class="clb-header-letter" style="--letter-delay: 315ms">k</span></span> <span class="clb-header-word"><span class="clb-header-letter" style="--letter-delay: 380ms">B</span><span class="clb-header-letter" style="--letter-delay: 445ms">u</span><span class="clb-header-letter" style="--letter-delay: 510ms">i</span><span class="clb-header-letter" style="--letter-delay: 575ms">l</span><span class="clb-header-letter" style="--letter-delay: 640ms">d</span><span class="clb-header-letter" style="--letter-delay: 705ms">e</span><span class="clb-header-letter" style="--letter-delay: 770ms">r</span></span></span>
@@ -253,7 +253,7 @@
                 </div>
             </header>
 
-            <div class="space-y-6 p-6">
+            <div class="space-y-6 p-6 flex-1 min-h-0 lg:overflow-y-auto">
                 <!-- Camera Select -->
                 <div class="space-y-2">
                     <label class="text-[10px] font-bold text-zinc-500 uppercase flex items-center gap-2">
@@ -442,14 +442,16 @@
                         <i data-lucide="play" aria-hidden="true"></i>
                         Generar
                     </button>
-                    <p class="text-center text-[8px] text-zinc-500 uppercase tracking-widest opacity-60 mt-2 flex flex-wrap items-center justify-center gap-x-2">
-                        <span class="text-[7px]">© 2025 Hyprframe. Todos los derechos reservados.</span>
-                        <span aria-hidden="true" class="w-px h-3 bg-zinc-500/60"></span>
-                        <a class="hover:text-zinc-300 transition-colors" href="cookie-policy.html">Política de cookies</a>
-                        <button type="button" class="hover:text-zinc-300 transition-colors" data-cookie-settings>Configurar cookies</button>
-                    </p>
                 </div>
             </div>
+            <footer class="shrink-0 border-t border-[#26262c] px-3 py-2">
+                <p class="text-center text-[8px] text-zinc-500 uppercase tracking-widest opacity-60 flex flex-wrap items-center justify-center gap-x-2">
+                <span class="text-[7px]">© 2025 Hyprframe. Todos los derechos reservados.</span>
+                <span aria-hidden="true" class="w-px h-3 bg-zinc-500/60"></span>
+                <a class="hover:text-zinc-300 transition-colors" href="cookie-policy.html">Política de cookies</a>
+                <button type="button" class="hover:text-zinc-300 transition-colors" data-cookie-settings>Configurar cookies</button>
+                </p>
+            </footer>
         </div>
 
         <!-- COLUMN 2: Metadata (JSON) -->
