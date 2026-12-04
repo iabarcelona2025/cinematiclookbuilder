@@ -21,6 +21,8 @@
     padding-inline: 12px;
     background: #121216;
     text-align: center;
+    --clb-backdrop-duration: 850ms;
+    --clb-backdrop-delay: 620ms;
 }
 
 .clb-header-brand::before {
@@ -32,7 +34,54 @@
         radial-gradient(ellipse at 52% 120%, rgba(140, 199, 26, 0.22), transparent 68%),
         repeating-linear-gradient(120deg, transparent 0 12px, rgba(195, 220, 245, 0.07) 12px 13px),
         repeating-linear-gradient(30deg, transparent 0 18px, rgba(255, 255, 255, 0.035) 18px 19px);
-    animation: clb-backdrop-reveal 850ms ease-out 620ms both;
+    animation: clb-backdrop-reveal var(--clb-backdrop-duration) ease-out var(--clb-backdrop-delay) both;
+}
+
+/* Split the backdrop's existing diagonal lines toward each lateral edge.
+   Keep a restrained fringe at rest, including with reduced motion. */
+.clb-backdrop-rgb {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    animation: clb-backdrop-reveal var(--clb-backdrop-duration) ease-out var(--clb-backdrop-delay) both;
+}
+
+.clb-backdrop-rgb::before,
+.clb-backdrop-rgb::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        repeating-linear-gradient(120deg, transparent 0 12px, rgb(255 62 100 / 46%) 12px 13px),
+        repeating-linear-gradient(120deg, transparent 0 12px, rgb(132 237 88 / 26%) 12px 13px),
+        repeating-linear-gradient(120deg, transparent 0 12px, rgb(85 134 255 / 54%) 12px 13px),
+        repeating-linear-gradient(30deg, transparent 0 18px, rgb(255 62 100 / 18%) 18px 19px),
+        repeating-linear-gradient(30deg, transparent 0 18px, rgb(132 237 88 / 12%) 18px 19px),
+        repeating-linear-gradient(30deg, transparent 0 18px, rgb(85 134 255 / 25%) 18px 19px);
+    opacity: 0.48;
+    background-position: var(--clb-rgb-out) 0, 0 0, var(--clb-rgb-in) 0,
+        var(--clb-rgb-out) 0, 0 0, var(--clb-rgb-in) 0;
+    animation: clb-rgb-fringe var(--clb-backdrop-duration) ease-in-out var(--clb-backdrop-delay) both;
+}
+
+.clb-backdrop-rgb::before {
+    --clb-rgb-out: -2.3px;
+    --clb-rgb-in: 2.3px;
+    mask-image: linear-gradient(to right, #000 0%, transparent 18%);
+}
+
+.clb-backdrop-rgb::after {
+    --clb-rgb-out: 2.3px;
+    --clb-rgb-in: -2.3px;
+    mask-image: linear-gradient(to left, #000 0%, transparent 18%);
+}
+
+@keyframes clb-rgb-fringe {
+    0%, 24% {
+        opacity: 0;
+        background-position: left top;
+    }
 }
 
 .clb-header-title {
@@ -82,7 +131,10 @@
 
 @media (prefers-reduced-motion: reduce) {
     .clb-header-letter,
-    .clb-header-brand::before {
+    .clb-header-brand::before,
+    .clb-backdrop-rgb,
+    .clb-backdrop-rgb::before,
+    .clb-backdrop-rgb::after {
         animation: none;
     }
 }
