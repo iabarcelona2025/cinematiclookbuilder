@@ -162,3 +162,11 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
+
+:is(#camera, #lens, #distance, #aperture),
+:is(#camera, #lens, #distance, #aperture) :is(optgroup, option),
+#profile-display,
+#stock-display,
+:is(#profile-dropdown, #stock-dropdown) .stock-option {
+    color: #ced0d4;
+}
