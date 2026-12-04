@@ -165,8 +165,15 @@
 
 :is(#camera, #lens, #distance, #aperture),
 :is(#camera, #lens, #distance, #aperture) :is(optgroup, option),
+.clb-equipment-menu > button,
+.clb-equipment-menu .stock-option,
 #profile-display,
 #stock-display,
 :is(#profile-dropdown, #stock-dropdown) .stock-option {
     color: #b9bbbf;
+}
+
+.clb-equipment-menu .stock-option:focus-visible {
+    outline: none;
+    background-color: rgba(196, 181, 253, 0.1);
 }
