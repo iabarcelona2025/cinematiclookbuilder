@@ -168,5 +168,5 @@
 #profile-display,
 #stock-display,
 :is(#profile-dropdown, #stock-dropdown) .stock-option {
-    color: #ced0d4;
+    color: #b9bbbf;
 }
